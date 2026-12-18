@@ -17,6 +17,7 @@ Uma correção que volta a ser desfeita em dois dias seguidos para de brigar e v
 
 | Momento | O que confere | Tempo |
 |---|---|---|
+| Quando o aluno sai da conta | a conta dele volta de fábrica, navegadores zerados | segundos |
 | Ao ligar, antes de o aluno entrar | relógio, rede, dispositivos, serviços, tarefas do WLFS, regras, perfis quebrados | segundos |
 | Ao entrar e o tempo todo (mascote) | Num Lock, touchpad, modo avião | contínuo |
 | De hora em hora | regras do WLFS (lidas de volta e regravadas) | segundos |
@@ -77,7 +78,8 @@ Cada regra é lida de volta depois de gravada e regravada se alguém mudou (ver 
 | Falha | Detecta | Corrige |
 |---|---|---|
 | Perfil temporário (perfil quebrado) | cópia `.bak` do perfil no registro | perfil de aluno quebrado sai ao ligar e nasce limpo |
-| Navegador com perfil antigo | perfis do Chrome e do Edge | zerado ao ligar |
+| Navegador com perfil antigo | perfis do Chrome e do Edge | zerado ao sair da conta e ao ligar; o aluno navega sempre como convidado |
+| Arquivos e programas que o aluno deixou | perfil dele e pastas fora do perfil | a conta volta de fábrica ao sair (LimparACadaUso) |
 
 ## Fora do alcance do Windows
 

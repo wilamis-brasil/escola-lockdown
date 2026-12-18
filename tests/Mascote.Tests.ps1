@@ -845,7 +845,7 @@ Describe 'Mascote' {
     It 'leitura da pagina: o teclado sozinho so faz ler, e o gancho so conta teclas de andar' {
         $cs = (Get-WLFonteDoMascoteInteira)
         # a decisao sempre passa pela leitura da pagina (duas provas juntas)
-        $cs | Should -Match ([regex]::Escape('if (TecladoDeJogo(q) && Campo(quadros, true) != null)'))
+        $cs | Should -Match ([regex]::Escape('if (TecladoDeJogo(topo) && Campo(quadros, true) != null)'))
         $cs | Should -Match ([regex]::Escape('Andar.QuandoAnda = delegate { acordar.Set(); };'))
         # o gancho conta e passa a tecla adiante quando nao barra nada
         $cs | Should -Match ([regex]::Escape('if (contar) { Andar.Tecla(k.vkCode, desce, Andar.Agora()); }'))

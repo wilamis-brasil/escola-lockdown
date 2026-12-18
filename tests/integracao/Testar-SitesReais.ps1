@@ -21,6 +21,20 @@ $sites = @(Get-Content -LiteralPath (Join-Path $repo 'tests\sites-reais.txt') -E
 })
 $meus = @(for ($i = 0; $i -lt $sites.Count; $i++) { if ($i % $Partes -eq ($Parte - 1)) { $sites[$i] } })
 $resultado = New-Object System.Collections.Generic.List[object]
+
+# O que a leitura viu na pagina de cima, numa linha (para entender o que nao fechou)
+function Get-ResumoDaLeitura {
+    param([string]$Texto)
+    $q = @{ ti = ''; lk = '0'; lkj = '0'; cvp = '0'; cvn = ''; fr = ''; mo = '' }
+    $n = 0
+    foreach ($l in (([string]$Texto) -split "`r`n")) {
+        if ($l -eq '--') { $n++; continue }
+        if ($n -eq 1 -and $l -match '^(ti|lk|lkj|cvp|cvn|fr|mo)=(.*)$') { $q[$Matches[1]] = $Matches[2] }
+    }
+    $corta = { param($s, $max) if ($s.Length -gt $max) { $s.Substring(0, $max) } else { $s } }
+    return ("titulo='{0}' links de jogo={1}/{2} canvas={3}% '{4}' motor='{5}' iframes='{6}' quadros={7}" -f
+        (& $corta $q.ti 70), $q.lkj, $q.lk, $q.cvp, (& $corta $q.cvn 40), $q.mo, (& $corta $q.fr 120), ($n))
+}
 foreach ($s in $meus) {
     $perfil = Join-Path $pasta ('perfil-' + [guid]::NewGuid().ToString('N'))
     $null = Start-Process $chrome -ArgumentList @("--user-data-dir=$perfil", '--guest', '--no-first-run', '--no-default-browser-check', '--window-size=1366,768', $s.Url) -PassThru
@@ -35,6 +49,7 @@ foreach ($s in $meus) {
     }
     $resultado.Add([pscustomobject]@{ Rotulo = $s.Rotulo; Url = $s.Url; Acao = $r.Acao; Motivo = $r.Motivo; Ms = $r.Ms; Quadros = $r.Quadros })
     Write-Host ("{0,-8} {1,-12} {2,5} ms  {3}  {4}" -f $s.Rotulo, $r.Acao, $r.Ms, $s.Url, $r.Motivo)
+    if ($r.Acao -ne 'fechar' -and $s.Rotulo -in @('jogo', 'ambiguo')) { Write-Host ('         ' + (Get-ResumoDaLeitura $r.Texto)) }
     Get-Process -Name 'chrome' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 1
     Remove-Item -LiteralPath $perfil -Recurse -Force -ErrorAction SilentlyContinue

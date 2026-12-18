@@ -884,7 +884,11 @@ Describe 'Mascote' {
         $r.Tom | Should -Be 'ok'
         $r.Texto | Should -Match 'ultima leitura de pagina: 2026-12-18 10:00:00 180 ms, 2 quadro\(s\)'
         $cs = (Get-WLFonteDoMascoteInteira)
-        $cs | Should -Match 'Anotar\("UltimaLeitura", Agora\(\) \+ " " \+ t\.ElapsedMilliseconds'
+        $cs | Should -Match 'Anotar\("UltimaLeitura", Agora\(\) \+ " " \+ ms\.ToString'
+        # a leitura roda numa linha propria, com prazo: o vigia nunca espera
+        $cs | Should -Match 'private const int LER_PRAZO_MS = \d+;'
+        $cs | Should -Match 'try \{ quadros = Leitor\.Ler\(janela\); \}'
+        $cs | Should -Not -Match 'Leitor\.Ler\(cacheJanela\)'
     }
     It 'leitura da pagina: o teclado sozinho so faz ler, e o gancho so conta teclas de andar' {
         $cs = (Get-WLFonteDoMascoteInteira)

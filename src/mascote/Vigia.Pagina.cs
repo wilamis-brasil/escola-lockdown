@@ -62,8 +62,7 @@ namespace WLFS
                 Despertar(agora, agora.AddMilliseconds(LER_PRIMEIRA_MS));
                 return;
             }
-            bool porTeclas = Andar.QuandoAnda != null && Pagina.TecladoDeJogo(Topo(Andar.Resumo()))
-                && Math.Abs((agora - paginaPorTeclas).TotalSeconds) >= LER_TECLAS_SEG;
+            bool porTeclas = Math.Abs((agora - paginaPorTeclas).TotalSeconds) >= LER_TECLAS_SEG && Andar.ParecemJogo();
             if (agora < paginaProxima && !porTeclas) { return; }
             if (porTeclas) { paginaPorTeclas = agora; }
             paginaLeituras++;
@@ -73,13 +72,6 @@ namespace WLFS
             if (!FecharPagina("pagina " + chave, agora)) { return; }
             paginaAberta = "";
             Mostrar(Humor.Nao, TextoPagina(r.Motivo));
-        }
-
-        private static Dictionary<string, object> Topo(Dictionary<string, object> kb)
-        {
-            Dictionary<string, object> q = new Dictionary<string, object>();
-            q["kb"] = kb;
-            return q;
         }
 
         // Le e decide. A pagina lida tem que ser a do endereco da barra (a

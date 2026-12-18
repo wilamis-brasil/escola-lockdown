@@ -107,6 +107,14 @@ namespace WLFS
             for (int k = 0; k < 8; k++) { if ((juntas & (1 << k)) != 0) { d++; } }
         }
 
+        // Os ultimos 20 s tem o jeito de jogo (Pagina.TeclasDeJogo)?
+        internal static bool ParecemJogo()
+        {
+            int m, d, h, o;
+            lock (trava) { Somar(Agora(), out m, out d, out h, out o); }
+            return Pagina.TeclasDeJogo(m, d, h, o);
+        }
+
         // O resumo que vai para Pagina.Avaliar (campo "kb" do quadro de cima)
         internal static Dictionary<string, object> Resumo()
         {

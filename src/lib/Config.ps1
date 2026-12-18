@@ -49,7 +49,7 @@ $Script:WL_ConfigRegras = [ordered]@{
     ExtensoesPermitidas      = @{ Tipo = 'textos'; Padrao = @(); Formato = '^[a-p]{32}$' }
     SalvarSenhasNoNavegador  = @{ Tipo = 'bool'; Padrao = $true }
     DiasEntreLimpezas        = @{ Tipo = 'inteiro'; Padrao = 5; Min = 1; Max = 365 }
-    LimparAoLigar            = @{ Tipo = 'bool'; Padrao = $false }
+    LimparACadaUso           = @{ Tipo = 'bool'; Padrao = $false }
     Automanutencao           = @{ Tipo = 'bool'; Padrao = $true }
     LimparNavegadores        = @{ Tipo = 'bool'; Padrao = $true }
     LimparTodasAsContas      = @{ Tipo = 'bool'; Padrao = $true }
@@ -96,6 +96,7 @@ $Script:WL_ConfigChavesAntigas = [ordered]@{
     ExtensaoMascote = @{ Aviso = 'ExtensaoMascote nao existe mais (o mascote agora e um programa do Windows, ligado por Mascote = $true); a linha foi ignorada.' }
     BloquearAnonima = @{ NovaChave = 'NavegadorSoConvidado'; Aviso = 'BloquearAnonima agora se chama NavegadorSoConvidado (Chrome e Edge das contas de aluno so abrem como convidado); o valor foi aproveitado.' }
     DnsFiltro       = @{ Aviso = 'DnsFiltro nao existe mais: o WLFS nao troca o DNS (a rede da escola decide). A linha foi ignorada e um filtro antigo, se houver, sai.' }
+    LimparAoLigar    = @{ NovaChave = 'LimparACadaUso'; Aviso = 'LimparAoLigar agora se chama LimparACadaUso (a conta do aluno volta de fabrica ao sair e ao ligar); o valor foi aproveitado.' }
     MinutosDeShorts  = @{ Aviso = 'MinutosDeShorts nao existe mais: a pausa agora e do YouTube todo (MinutosDeYouTube, padrao 60). A linha foi ignorada.' }
     MinutosSemShorts = @{ Aviso = 'MinutosSemShorts nao existe mais: a pausa agora e do YouTube todo (MinutosSemYouTube, padrao 10). A linha foi ignorada.' }
     DnsSemResposta  = @{ Aviso = 'DnsSemResposta nao existe mais: o WLFS nao troca o DNS. A linha foi ignorada.' }

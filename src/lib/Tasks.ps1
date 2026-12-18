@@ -14,6 +14,7 @@ $Script:WL_Tarefa = @{
     PausaYouTube  = 'Pausa do YouTube'
     FimDaPausa    = 'Fim da pausa do YouTube'
     Perfis        = 'Perfis ao ligar'
+    AoSair        = 'Limpeza ao sair'
     AppLockerMdm  = 'AppLocker pelo MDM'
 }
 
@@ -38,7 +39,7 @@ function Join-WLTaskXml {
         [Parameter(Mandatory)][string]$Principal,
         [Parameter(Mandatory)][string]$Programa,
         [string]$Argumentos = '',
-        [ValidateSet('IgnoreNew', 'Parallel')][string]$Instancias = 'IgnoreNew',
+        [ValidateSet('IgnoreNew', 'Parallel', 'Queue')][string]$Instancias = 'IgnoreNew',
         [bool]$RodarSePerdeu = $true,
         [string]$Limite = 'PT0S',
         [ValidateRange(0, 10)][int]$Prioridade = 7,
@@ -91,13 +92,13 @@ $Extra  </Settings>
 
 # Tarefa do WLFS: roda o WLFS.ps1 instalado como SISTEMA.
 function New-WLTaskXml {
-    param([string]$Descricao, [string]$Gatilhos, [string]$Modo, [string]$Limite, [int]$Prioridade = 7, [string]$Extra = '')
+    param([string]$Descricao, [string]$Gatilhos, [string]$Modo, [string]$Limite, [int]$Prioridade = 7, [string]$Extra = '', [string]$Instancias = 'IgnoreNew')
     $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $script = Join-Path $Script:WL_Root 'WLFS.ps1'
     $argumentos = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`" -Modo $Modo"
     $principal = "      <UserId>$Script:WL_SidSistema</UserId>`r`n      <RunLevel>HighestAvailable</RunLevel>"
     return Join-WLTaskXml -Descricao $Descricao -Gatilhos $Gatilhos -Principal $principal -Programa $ps -Argumentos $argumentos `
-        -Limite $Limite -Prioridade $Prioridade -Extra $Extra
+        -Limite $Limite -Prioridade $Prioridade -Extra $Extra -Instancias $Instancias
 }
 
 # Abre um programa na conta de quem entra, $Minutos depois do login (0: na
@@ -183,11 +184,12 @@ function Get-WLTarefasEsperadas {
     if (Test-WLGerenteLigado $Cfg) { $nomes += $Script:WL_Tarefa.Gerente }
     if ($Cfg.Mascote) { $nomes += @($Script:WL_Tarefa.Mascote, $Script:WL_Tarefa.PausaYouTube) }
     $nomes += $Script:WL_Tarefa.Perfis
+    if ($Cfg.LimparACadaUso) { $nomes += $Script:WL_Tarefa.AoSair }
     return , $nomes
 }
 
 function Register-WLTasks {
-    param([switch]$Gerente, [switch]$RaioX, [switch]$Mascote)
+    param([switch]$Gerente, [switch]$RaioX, [switch]$Mascote, [switch]$AoSair)
     $inicio = Format-WLCarimbo (Get-Date).Date.AddHours(1) 'yyyy-MM-ddTHH:mm:ss'
     $diario = Format-WLCarimbo (Get-Date).Date.AddHours(10) 'yyyy-MM-ddTHH:mm:ss'
 
@@ -223,10 +225,19 @@ function Register-WLTasks {
     # Sempre, sem espera: roda assim que o Windows liga (boot normal ou volta
     # da inicializacao rapida), antes de o aluno entrar. Apaga os perfis que
     # nao ficam (ApagarPerfisAoLigar), zera os navegadores das contas de aluno,
-    # grava e confere as regras de cada conta e, com LimparAoLigar, limpa as
+    # grava e confere as regras de cada conta e, com LimparACadaUso, limpa as
     # contas de aluno. Conta aberta nunca; fica para a proxima vez que ligar.
     $gatPerfis = (Get-WLGatilhoXml 'Boot' 'PT0S') + "`r`n" + (Get-WLGatilhoEventoXml $consultaInicio)
     $tarefas += @{ Nome = $Script:WL_Tarefa.Perfis; Xml = (New-WLTaskXml 'Ao ligar, antes de o aluno entrar: apaga os perfis que nao ficam, deixa os navegadores das contas de aluno de fabrica e grava e confere as regras de cada conta. Administradores, BlueLab, professores e conta aberta nunca sao apagados.' $gatPerfis 'Perfis' 'PT30M' 4) }
+    if ($AoSair) {
+        # Limpeza a cada uso: o Winlogon grava o evento 7002 no log Sistema
+        # em toda saida de conta (fechar a sessao, trocar de usuario e sair,
+        # reiniciar). 30 segundos depois o registro da conta ja foi
+        # descarregado e a conta volta de fabrica antes do proximo aluno.
+        # Fila: duas saidas seguidas rodam uma depois da outra.
+        $consultaSaida = '<QueryList><Query Id="0" Path="System"><Select Path="System">*[System[Provider[@Name=''Microsoft-Windows-Winlogon''] and (EventID=7002)]]</Select></Query></QueryList>'
+        $tarefas += @{ Nome = $Script:WL_Tarefa.AoSair; Xml = (New-WLTaskXml 'Quando um aluno sai da conta, apaga o perfil dele (ou deixa a conta da escola de fabrica) e zera os navegadores, antes do proximo aluno. Administradores, BlueLab, professores e conta aberta nunca sao apagados.' (Get-WLGatilhoEventoXml $consultaSaida 'PT30S') 'Perfis -AoSair' 'PT30M' 7 -Instancias 'Queue') }
+    }
     if ($RaioX) {
         # 5 minutos depois de alguem entrar: so le a memoria e grava a lista
         # (alguns segundos, prioridade minima).
@@ -257,6 +268,7 @@ function Register-WLTasks {
     }
     if ($Script:WL_Simular) { return }
     if (-not $RaioX) { Remove-WLTarefa $Script:WL_Tarefa.RaioX 'RaioXDeMemoria desligado' }
+    if (-not $AoSair) { Remove-WLTarefa $Script:WL_Tarefa.AoSair 'LimparACadaUso desligado' }
     # Versoes antigas tinham uma tarefa que trocava o DNS ao conectar numa
     # rede. O WLFS nao mexe mais em DNS: ela sai.
     Remove-WLTarefa $Script:WL_Tarefa.Rede 'o WLFS nao mexe mais em DNS'

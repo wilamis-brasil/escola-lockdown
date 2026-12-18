@@ -27,6 +27,7 @@ param(
     [string]$Origem,
     [switch]$Simular,
     [switch]$Pedido,    # Pausa: o mascote pediu a pausa (sem isto, so confere se ela acabou)
+    [switch]$AoSair,    # Perfis: um aluno acabou de sair da conta (so a limpeza, sem as regras)
     [string]$Acao       # AppLockerMdm: Aplicar ou Tirar
 )
 
@@ -155,7 +156,7 @@ function Invoke-WLInstalar {
     Invoke-WLEtapa 'Navegadores de fabrica nas contas de aluno' { Clear-WLNavegadoresDeFabrica $Cfg $estado }
     Save-WLConferencia $estado
     Save-WLState $estado
-    Invoke-WLEtapa 'Tarefas agendadas' { Register-WLTasks -Gerente:(Test-WLGerenteLigado $Cfg) -RaioX:([bool]$Cfg.RaioXDeMemoria) -Mascote:([bool]$Cfg.Mascote) }
+    Invoke-WLEtapa 'Tarefas agendadas' { Register-WLTasks -Gerente:(Test-WLGerenteLigado $Cfg) -RaioX:([bool]$Cfg.RaioXDeMemoria) -Mascote:([bool]$Cfg.Mascote) -AoSair:([bool]$Cfg.LimparACadaUso) }
     Invoke-WLEtapa 'Perfis que serao apagados ao ligar' { Write-WLPerfisAoLigarPlano $Cfg $estado }
     if ($Windows.EhHome) { Write-WLLog 'Windows Home: o bloqueio de programas (AppLocker) nao existe nesta edicao.' 'AVISO' }
     Set-WLPasso 'Fim'
@@ -195,29 +196,35 @@ function Invoke-WLAplicar {
 # Ao ligar o notebook, antes de o aluno entrar (tarefa 'Perfis ao ligar',
 # sem espera): perfis que nao ficam saem, os navegadores das contas de aluno
 # voltam de fabrica, as regras de cada conta de aluno sao gravadas e
-# conferidas e, com LimparAoLigar, as contas de aluno sao limpas por inteiro.
+# conferidas e, com LimparACadaUso, as contas de aluno sao limpas por inteiro.
+# -AoSair (tarefa "Limpeza ao sair"): so o que faz a conta voltar de fabrica;
+# as regras ja estao gravadas e a automanutencao fica para o boot.
 # Na ordem do que o aluno ve primeiro: o navegador e as regras vem antes da
 # limpeza, que pode demorar num HD; a automanutencao do que demora (relogio,
 # drivers, servicos) fica por ultimo.
 function Invoke-WLAoLigar {
-    param([hashtable]$Cfg)
+    param([hashtable]$Cfg, [switch]$AoSair)
     $estado = Get-WLState
-    Invoke-WLEtapa 'Regras do computador conferidas' { Confirm-WLCofreSalvo $Script:HKLM 'maquina' }
-    if ($Cfg.Automanutencao) { Invoke-WLEtapa 'Perfis quebrados consertados' { Invoke-WLSaudeAoLigar $Cfg $estado -Perfis } }
+    if (-not $AoSair) {
+        Invoke-WLEtapa 'Regras do computador conferidas' { Confirm-WLCofreSalvo $Script:HKLM 'maquina' }
+        if ($Cfg.Automanutencao) { Invoke-WLEtapa 'Perfis quebrados consertados' { Invoke-WLSaudeAoLigar $Cfg $estado -Perfis } }
+    }
     Invoke-WLEtapa 'Apagar os perfis que nao ficam' { Invoke-WLPerfisAoLigar $Cfg $estado }
     Invoke-WLEtapa 'Navegadores de fabrica nas contas de aluno' { Clear-WLNavegadoresDeFabrica $Cfg $estado }
-    # Perfil padrao tambem: uma atualizacao grande do Windows pode trocar o
-    # NTUSER.DAT dele, e a conta nova de um aluno nasce dali.
-    Invoke-WLEtapa 'Regras das contas novas (perfil padrao)' { Update-WLDefaultProfile $Cfg }
-    Invoke-WLEtapa 'Regras das contas antes de o aluno entrar' { Update-WLAllProfiles $Cfg $estado -PermitirMontar }
-    Save-WLConferencia $estado
+    if (-not $AoSair) {
+        # Perfil padrao tambem: uma atualizacao grande do Windows pode trocar o
+        # NTUSER.DAT dele, e a conta nova de um aluno nasce dali.
+        Invoke-WLEtapa 'Regras das contas novas (perfil padrao)' { Update-WLDefaultProfile $Cfg }
+        Invoke-WLEtapa 'Regras das contas antes de o aluno entrar' { Update-WLAllProfiles $Cfg $estado -PermitirMontar }
+        Save-WLConferencia $estado
+    }
     Save-WLState $estado
-    if ($Cfg.LimparAoLigar) {
+    if ($Cfg.LimparACadaUso) {
         Invoke-WLEtapa 'Limpeza de fabrica das contas de aluno' { Invoke-WLProfileResets $Cfg $estado -AoLigar }
         Invoke-WLEtapa 'O que os alunos criaram fora do perfil' { Remove-WLItensDosAlunosForaDoPerfil $Cfg $estado }
         Save-WLState $estado
     }
-    if ($Cfg.Automanutencao) {
+    if ($Cfg.Automanutencao -and -not $AoSair) {
         Invoke-WLEtapa 'Automanutencao ao ligar' { Invoke-WLSaudeAoLigar $Cfg $estado }
         Save-WLState $estado
     }
@@ -409,7 +416,7 @@ try {
         'Manutencao'  { Invoke-WLManutencao $cfg }
         'Rede'        { Invoke-WLRede $cfg }
         'RaioX'       { $null = Invoke-WLRaioX }
-        'Perfis'      { Invoke-WLAoLigar $cfg }
+        'Perfis'      { Invoke-WLAoLigar $cfg -AoSair:$AoSair }
         'Pausa'       { Invoke-WLPausa $cfg -Pedido:$Pedido }
         'AppLockerMdm' {
             if ($Acao -notin @('Aplicar', 'Tirar')) { Write-WLLog "AppLockerMdm pede -Acao Aplicar ou Tirar (veio '$Acao')." 'ERRO'; exit 2 }

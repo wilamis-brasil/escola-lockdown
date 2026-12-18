@@ -36,7 +36,7 @@ $GuidBootMgr  = '{9dea862c-5cdd-4e70-acc1-f32b344d4795}'
 $NomeMarca    = 'QA-WLFS-marca'
 $PerfilFalso  = 'Profile 77'
 $Navegadores  = @('AppData\Local\Google\Chrome\User Data', 'AppData\Local\Microsoft\Edge\User Data')
-$TarefasDoWLFS = @('Aplicar regras', 'Manutencao', 'Perfis ao ligar', 'Gerente de recursos', 'Mascote do PROATI')
+$TarefasDoWLFS = @('Aplicar regras', 'Manutencao', 'Perfis ao ligar', 'Limpeza ao sair', 'Gerente de recursos', 'Mascote do PROATI', 'Pausa do YouTube')
 $Script:Linhas = New-Object System.Collections.Generic.List[string]
 $Script:Conta  = @{ 'PASSOU' = 0; 'FALHOU' = 0; 'AVISO' = 0; 'INFO' = 0; 'ERRO-DO-QA' = 0 }
 
@@ -375,7 +375,8 @@ function Test-Leituras {
         foreach ($n in $TarefasDoWLFS) {
             $t = $todas | Where-Object { $_.TaskName -eq $n } | Select-Object -First 1
             if (-not $t -and $n -eq 'Gerente de recursos' -and -not (Test-Opcao $Cfg 'GerenteDeRecursos') -and -not (Test-Opcao $Cfg 'EvitarBagunca')) { Registrar 'A01' "Tarefa $n" 'INFO' 'desligada no config'; continue }
-            if (-not $t -and $n -eq 'Mascote do PROATI' -and -not (Test-Opcao $Cfg 'Mascote')) { Registrar 'A01' "Tarefa $n" 'INFO' 'desligada no config'; continue }
+            if (-not $t -and $n -in @('Mascote do PROATI', 'Pausa do YouTube') -and -not (Test-Opcao $Cfg 'Mascote')) { Registrar 'A01' "Tarefa $n" 'INFO' 'desligada no config'; continue }
+            if (-not $t -and $n -eq 'Limpeza ao sair' -and -not (Test-Opcao $Cfg 'LimparACadaUso') -and -not (Test-Opcao $Cfg 'LimparAoLigar')) { Registrar 'A01' "Tarefa $n" 'INFO' 'desligada no config'; continue }
             if (-not $t) { Registrar 'A01' "Tarefa $n" 'FALHOU' 'nao existe'; continue }
             $i = Get-ScheduledTaskInfo -InputObject $t
             $r = [long]$i.LastTaskResult

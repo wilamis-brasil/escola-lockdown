@@ -446,6 +446,53 @@ Describe 'Perfis apagados ao ligar' {
         $x.Task.Principals.Principal.UserId | Should -Be 'S-1-5-18'
         (Get-WLTarefasEsperadas $Script:CfgPerfis) | Should -Contain 'Perfis ao ligar'
     }
+    It 'limpeza a cada uso: a tarefa acorda quando o aluno sai da conta, em fila' {
+        $Script:XmlsRegistrados = @{}
+        Mock Register-ScheduledTask { $Script:XmlsRegistrados[$TaskName] = $Xml }
+        Mock Get-ScheduledTask { $null }
+        Register-WLTasks -AoSair
+        $x = [xml]$Script:XmlsRegistrados['Limpeza ao sair']
+        $x.Task.Actions.Exec.Arguments | Should -Match '-Modo Perfis -AoSair$'
+        $x.Task.Settings.MultipleInstancesPolicy | Should -Be 'Queue'
+        $x.Task.Triggers.EventTrigger.Delay | Should -Be 'PT30S'
+        $consulta = [xml]$x.Task.Triggers.EventTrigger.Subscription
+        $consulta.QueryList.Query.Select.'#text' | Should -Match "Microsoft-Windows-Winlogon'\] and \(EventID=7002\)"
+        $x.Task.Principals.Principal.UserId | Should -Be 'S-1-5-18'
+        (Get-WLTarefasEsperadas (ConvertTo-WLConfig @{ LimparACadaUso = $true })) | Should -Contain 'Limpeza ao sair'
+        (Get-WLTarefasEsperadas (ConvertTo-WLConfig @{})) | Should -Not -Contain 'Limpeza ao sair'
+    }
+    It 'ao sair so limpa: regras, perfil padrao e automanutencao ficam para o boot' {
+        # A funcao mora no WLFS.ps1 (que nao e carregado nos testes)
+        $fonte = Get-Content -LiteralPath (Join-Path $Script:Src 'WLFS.ps1') -Raw
+        . ([scriptblock]::Create([regex]::Match($fonte, '(?s)function Invoke-WLAoLigar \{.*?\n\}').Value))
+        function Save-WLConferencia { param($Estado) }
+        Mock Get-WLState { @{} }
+        Mock Save-WLState { }
+        Mock Confirm-WLCofreSalvo { }
+        Mock Invoke-WLSaudeAoLigar { }
+        Mock Invoke-WLPerfisAoLigar { }
+        Mock Clear-WLNavegadoresDeFabrica { }
+        Mock Update-WLDefaultProfile { }
+        Mock Update-WLAllProfiles { }
+        Mock Invoke-WLProfileResets { }
+        Mock Remove-WLItensDosAlunosForaDoPerfil { }
+        $cfg = ConvertTo-WLConfig @{ LimparACadaUso = $true; Automanutencao = $true }
+        Invoke-WLAoLigar $cfg -AoSair
+        Should -Invoke Invoke-WLPerfisAoLigar -Times 1 -Exactly
+        Should -Invoke Clear-WLNavegadoresDeFabrica -Times 1 -Exactly
+        Should -Invoke Invoke-WLProfileResets -Times 1 -Exactly -ParameterFilter { $AoLigar }
+        Should -Invoke Remove-WLItensDosAlunosForaDoPerfil -Times 1 -Exactly
+        Should -Invoke Update-WLAllProfiles -Times 0 -Exactly
+        Should -Invoke Update-WLDefaultProfile -Times 0 -Exactly
+        Should -Invoke Invoke-WLSaudeAoLigar -Times 0 -Exactly
+        Invoke-WLAoLigar $cfg
+        Should -Invoke Update-WLAllProfiles -Times 1 -Exactly
+        Should -Invoke Invoke-WLSaudeAoLigar -Times 2 -Exactly
+    }
+    It 'config antigo com LimparAoLigar vira LimparACadaUso com o mesmo valor' {
+        (ConvertTo-WLConfig @{ LimparAoLigar = $true }).LimparACadaUso | Should -BeTrue
+        (ConvertTo-WLConfig @{ LimparAoLigar = $false }).LimparACadaUso | Should -BeFalse
+    }
     It 'o VERIFICAR diz, conta por conta, o que acontece ao ligar' {
         $plano = Get-WLPerfisAoLigarPlano $Script:CfgPerfis @{}
         $plano[$Script:PAnos.Sid] | Should -Match '^APAGADO ao ligar'

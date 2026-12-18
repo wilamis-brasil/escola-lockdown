@@ -160,7 +160,10 @@ function Get-WLAtestado {
     elseif ($paradas.Count) { Add-WLCamada $r $gestao 'Tarefas' 'ruim' "DESATIVADA(S): $($paradas -join ', ') (algo desligou; rode o INSTALAR.bat)" }
     else { Add-WLCamada $r $gestao 'Tarefas' 'ok' "APLICADO E ATIVO: $($tarefas.Count) tarefa(s) ligada(s)" }
     $manut = $tarefas | Where-Object { $_.TaskName -eq $Script:WL_Tarefa.Manutencao } | Select-Object -First 1
+    $saida = $tarefas | Where-Object { $_.TaskName -eq $Script:WL_Tarefa.AoSair } | Select-Object -First 1
     if (-not $manut -or $manut.State -eq 'Disabled') { Add-WLCamada $r $gestao 'Limpeza' 'ruim' 'NAO AGENDADA: a tarefa Manutencao nao esta ligada' }
+    elseif ($Cfg.LimparACadaUso -and (-not $saida -or $saida.State -eq 'Disabled')) { Add-WLCamada $r $gestao 'Limpeza' 'ruim' "NAO AGENDADA: a tarefa '$($Script:WL_Tarefa.AoSair)' nao esta ligada (rode o INSTALAR.bat)" }
+    elseif ($Cfg.LimparACadaUso) { Add-WLCamada $r $gestao 'Limpeza' 'ok' ("A CADA USO: a conta do aluno volta de fabrica ao sair e ao ligar{0}; administrador a cada {1} dia(s), so deslogado" -f $(if ($Cfg.RemoverAppsDaConta) { ', com os programas que ele instalou' } else { '' }), $Cfg.DiasEntreLimpezas) }
     else { Add-WLCamada $r $gestao 'Limpeza' 'ok' ("AGENDADA: {0} a cada {1} dia(s){4}; com a conta aberta, aviso de {3} minutos e o aluno continua usando{2}" -f $(if ($Cfg.LimparTodasAsContas) { 'todas as contas com travas' } else { 'contas de aluno' }), $Cfg.DiasEntreLimpezas, $(if ($Cfg.RemoverAppsDaConta) { '; programas instalados pelo aluno saem' } else { '' }), ($Script:WL_EsperaDoAviso / 60), $(if ($Cfg.LimparWindows) { ', e o Windows junto' } else { '' })) }
 
     # Gestao central

@@ -380,8 +380,11 @@
         '*@professor.educacao.sp.gov.br'   # professores
     )
 
-    # --- Limpeza periodica de cada conta ----------------------------------
-    # Roda ao ligar o notebook e na verificacao diaria das 10h. Com a conta
+    # --- Limpeza de cada conta ----------------------------------------------
+    # Com LimparACadaUso (abaixo), a conta do aluno volta de fabrica toda vez
+    # que ele sai; os dias abaixo valem para o administrador e para quem
+    # desligar LimparACadaUso. Roda ao ligar o notebook e na verificacao
+    # diaria das 10h. Com a conta
     # do aluno aberta, o mascote avisa 2 minutos antes, o navegador fecha e e
     # zerado primeiro, e o resto e limpo em segundo plano com o aluno usando
     # (o que foi criado ou mudado hoje fica para a proxima). Administrador so
@@ -389,12 +392,13 @@
     # No primeiro reinicio depois do INSTALAR.bat, todas as contas sao limpas
     # uma vez, sem esperar os dias abaixo.
     DiasEntreLimpezas = 5
-    # $true = a cada vez que o notebook liga, antes de o aluno entrar, as
-    # contas de aluno que ficam (como a conta da escola) voltam de fabrica:
-    # navegadores, Desktop, Downloads, Documentos, temporarios, programas da
-    # conta e itens que o aluno criou fora do perfil. O OneDrive nunca e
-    # apagado. Administrador segue os dias acima.
-    LimparAoLigar = $true
+    # $true = limpeza a cada uso: quando o aluno sai da conta (e de novo ao
+    # ligar, para o caso de faltar energia), a conta dele volta de fabrica
+    # antes do proximo aluno: perfil apagado (ou, na conta da escola que
+    # fica, navegadores, Desktop, Downloads, Documentos, temporarios,
+    # programas da conta e o que ele criou fora do perfil). O OneDrive nunca
+    # e apagado. Administrador segue os dias acima.
+    LimparACadaUso = $true
     # $true = o notebook se examina e se conserta sozinho (relogio, rede,
     # dispositivos, servicos, disco, arquivos do Windows, WMI, WinRE, perfis
     # quebrados). O que so um tecnico resolve aparece no VERIFICAR.

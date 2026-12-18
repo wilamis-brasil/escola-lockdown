@@ -289,7 +289,7 @@ function Test-WLAlunoDeFabrica {
     return ([bool]$Decisao.Apagar -or ([string]$Decisao.Motivo -like 'conta da escola*'))
 }
 
-# -AoLigar: limpeza de fabrica a cada vez que o notebook liga (LimparAoLigar),
+# -AoLigar: limpeza de fabrica a cada uso, ao sair da conta e ao ligar (LimparACadaUso),
 # so contas de aluno deslogadas; administrador segue os dias do config.
 function Invoke-WLProfileResets {
     param([hashtable]$Cfg, [hashtable]$Estado, [switch]$Forcar, [switch]$AoLigar)
@@ -409,7 +409,7 @@ function Remove-WLItensDeContasComuns {
     return $n
 }
 
-# Ao ligar (LimparAoLigar): o que as contas de ALUNO criaram fora do perfil
+# A cada uso (LimparACadaUso): o que as contas de ALUNO criaram fora do perfil
 # (na raiz do C:\ e nas pastas publicas) sai, como no dia da imagem. So
 # itens cujo dono e um aluno: o que veio com a imagem e o que administrador,
 # professor (EmailsQueFicam), BlueLab ou o sistema criaram nunca sai. Pastas

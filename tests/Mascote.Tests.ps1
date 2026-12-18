@@ -378,6 +378,56 @@ Describe 'Mascote' {
         $n | Should -BeGreaterThan 250
         $erros | Should -BeNullOrEmpty
     }
+    It 'jogo dentro da pagina, duas provas juntas: <Caso>' -Skip:($PSVersionTable.PSEdition -ne 'Desktop') -ForEach @(
+        @{ Caso = 'canvas de jogo e jogo no titulo'; Esperado = 'fechar'; Quadros = @(@{ ti = 'Jogos de corrida'; cvp = 70; cvn = 'game-canvas' }) }
+        @{ Caso = 'canvas de jogo sozinho'; Esperado = 'ok'; Quadros = @(@{ ti = 'Minha pagina'; cvp = 70; cvn = 'game-canvas' }) }
+        @{ Caso = 'jogo no titulo sozinho'; Esperado = 'ok'; Quadros = @(@{ ti = 'Jogos de corrida' }) }
+        @{ Caso = 'canvas pequeno'; Esperado = 'ok'; Quadros = @(@{ ti = 'Jogos de corrida'; cvp = 39; cvn = 'game-canvas' }) }
+        @{ Caso = 'jogo de aula'; Esperado = 'ok'; Quadros = @(@{ ti = 'Jogos de matematica'; cvp = 70; cvn = 'game-canvas' }) }
+        @{ Caso = 'jogo de aula desbloqueado'; Esperado = 'fechar'; Quadros = @(@{ ti = 'Jogos de matematica desbloqueado'; cvp = 70; cvn = 'game-canvas' }) }
+        @{ Caso = 'motor de jogo e nome de jogo'; Esperado = 'fechar'; Quadros = @(@{ ti = 'Roblox'; cvp = 80; cvn = 'x'; mo = @('unity') }) }
+        @{ Caso = 'jogo no cabecalho'; Esperado = 'fechar'; Quadros = @(@{ ti = 'Inicio'; de = 'Jogo de tiro'; cvp = 70; cvn = 'game-canvas' }) }
+        @{ Caso = 'iframe de jogo'; Esperado = 'fechar'; Quadros = @(@{ ti = 'Jogos gratis'; fr = @('games.site.com/corrida 60') }) }
+        @{ Caso = 'iframe de anuncio'; Esperado = 'ok'; Quadros = @(@{ ti = 'Jogos gratis'; fr = @('doubleclick.net/jogos 60') }) }
+        @{ Caso = 'iframe de video'; Esperado = 'ok'; Quadros = @(@{ ti = 'Jogos gratis'; fr = @('www.youtube.com/embed/x 60'); frn = 'player' }) }
+        @{ Caso = 'portal de jogos'; Esperado = 'fechar'; Quadros = @(@{ ti = 'Jogos gratis'; lk = 50; lkj = 40 }) }
+        @{ Caso = 'site com poucos links de jogo'; Esperado = 'ok'; Quadros = @(@{ ti = 'Jogos gratis'; lk = 200; lkj = 40 }) }
+        @{ Caso = 'teclas de jogo e algo grande'; Esperado = 'fechar'; Quadros = @(@{ ti = 'Pagina'; cvp = 70; cvn = 'tela'; kb = @{ m = 60; d = 4; h = 20; o = 2 } }) }
+        @{ Caso = 'teclas de jogo sozinhas'; Esperado = 'ok'; Quadros = @(@{ ti = 'Pagina'; kb = @{ m = 60; d = 4; h = 20; o = 2 } }) }
+        @{ Caso = 'digitando texto'; Esperado = 'ok'; Quadros = @(@{ ti = 'Pagina'; cvp = 70; cvn = 'tela'; kb = @{ m = 60; d = 4; h = 20; o = 60 } }) }
+        @{ Caso = 'jogo so no titulo do iframe'; Esperado = 'fechar'; Quadros = @(@{ ti = 'Inicio'; fr = @('x.site.com/a 60') }, @{ top = $false; ti = 'Jogo de corrida'; u = 'https://x.site.com/a'; cvp = 60; cvn = 'game-canvas' }) }
+    ) {
+        if (-not $Script:Exe -or -not (Test-Path -LiteralPath $Script:Exe)) { Set-ItResult -Skipped -Because 'o programa nao compilou'; return }
+        $asm = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($Script:Exe))
+        $f = [Reflection.BindingFlags]'NonPublic, Static'
+        $cfg = Import-WLConfig $Script:Src
+        $linhas = (Get-WLTextoDasPalavrasDoMascote $cfg (Join-Path $Script:Src 'listas')) -split "`r`n"
+        $termos = $asm.GetType('WLFS.Termos').GetMethod('Ler', $f).Invoke($null, [object[]]@(, [string[]]$linhas))
+        # Quadro como o Leitor monta: numero e double, lista e List<object>
+        $quadro = {
+            param([hashtable]$h)
+            $d = New-Object 'System.Collections.Generic.Dictionary[string,object]'
+            foreach ($k in $h.Keys) {
+                $v = $h[$k]
+                if ($v -is [hashtable]) { $v = & $quadro $v }
+                elseif ($v -is [array]) { $l = New-Object 'System.Collections.Generic.List[object]'; foreach ($x in $v) { $l.Add([string]$x) }; $v = $l }
+                elseif ($v -is [int]) { $v = [double]$v }
+                $d[$k] = $v
+            }
+            , $d
+        }
+        $lista = New-Object 'System.Collections.Generic.List[System.Collections.Generic.Dictionary[string,object]]'
+        $primeiro = $true
+        foreach ($q in $Quadros) {
+            $d = & $quadro $q
+            if (-not $d.ContainsKey('top')) { $d['top'] = $primeiro }
+            $lista.Add($d)
+            $primeiro = $false
+        }
+        $pagina = $asm.GetType('WLFS.Pagina')
+        $r = $pagina.GetMethod('Avaliar', $f).Invoke($null, [object[]]@($lista, $termos))
+        $r.GetType().GetField('Acao', [Reflection.BindingFlags]'NonPublic, Instance').GetValue($r) | Should -Be $Esperado
+    }
     It 'o aviso diz o que foi lido: <Busca>' -Skip:($PSVersionTable.PSEdition -ne 'Desktop') -ForEach @(
         @{ Busca = 'jogooline'; Esperado = 'voc*escreveu*jogooline*eu li*jogo online*' }
         @{ Busca = 'free fire'; Esperado = '*free fire*' }

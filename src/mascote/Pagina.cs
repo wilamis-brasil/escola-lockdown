@@ -218,10 +218,7 @@ namespace WLFS
             {
                 r.Acao = "fechar"; r.Motivo = "portal|" + titulo; return r;
             }
-            foreach (Dictionary<string, object> q in quadros)
-            {
-                if (TecladoDeJogo(q) && Campo(quadros, true) != null) { r.Acao = "fechar"; r.Motivo = "teclado|" + titulo; return r; }
-            }
+            if (TecladoDeJogo(topo) && Campo(quadros, true) != null) { r.Acao = "fechar"; r.Motivo = "teclado|" + titulo; }
             return r;
         }
     }

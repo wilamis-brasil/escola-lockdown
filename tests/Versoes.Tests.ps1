@@ -304,7 +304,9 @@ Describe 'Versao 2.10.3: Num Lock sempre desligado, touchpad sempre ligado' {
     It 'mascote: Num Lock so e apertado quando esta ligado com certeza, e com freio' {
         $cs = (Get-WLFonteDoMascoteInteira)
         $cs | Should -Match 'else if \(k == "Teclado"\) \{ teclado = \(v == 1\); \}'
-        $cs | Should -Match 'if \(teclado\) \{ Teclado\.Iniciar\(\); \}'
+        # O Num Lock e o touchpad so com EvitarBagunca (barrar); a leitura da pagina so conta teclas
+        $cs | Should -Match 'Teclado\.Iniciar\(teclado, lerPaginas\);'
+        $cs | Should -Match 'if \(!barrar\) \{ return; \}\s+Thread t = new Thread\(Laco\);'
         # so aperta com leitura 1 (ligado); -1 (duvida) e 0 nao apertam
         $cs | Should -Match 'num = NumLockLigado\(\);'
         $cs | Should -Match 'num == 1\)'

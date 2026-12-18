@@ -261,20 +261,29 @@ New-Item -ItemType Directory -Path $velho -Force | Out-Null
 Set-Content -LiteralPath (Join-Path $velho 'Preferences') -Value '{}' -Encoding ASCII
 Confere 'perfil antigo plantado' ((Get-PerfisDoChrome) -eq 1)
 
-# --- 5. O notebook liga de novo: a tarefa do boot, como SISTEMA, antes de o aluno entrar
-$logAntes = (Get-LogAtual).Count
-$antesDaTarefa = (Get-ScheduledTaskInfo -TaskPath '\WLFS\' -TaskName 'Perfis ao ligar').LastRunTime
-Start-ScheduledTask -TaskPath '\WLFS\' -TaskName 'Perfis ao ligar'
-for ($i = 0; $i -lt 600; $i++) {
-    Start-Sleep -Milliseconds 500
-    $info = Get-ScheduledTaskInfo -TaskPath '\WLFS\' -TaskName 'Perfis ao ligar'
-    if ($info.LastRunTime -ne $antesDaTarefa -and (Get-ScheduledTask -TaskPath '\WLFS\' -TaskName 'Perfis ao ligar').State -ne 'Running') { break }
+# Roda uma tarefa do WLFS como o agendador roda (SISTEMA) e espera ela
+# terminar; devolve o resultado e o log que ela escreveu.
+function Invoke-TarefaDoWLFS {
+    param([string]$Nome)
+    $logAntes = (Get-LogAtual).Count
+    $antesDaTarefa = (Get-ScheduledTaskInfo -TaskPath '\WLFS\' -TaskName $Nome).LastRunTime
+    Start-ScheduledTask -TaskPath '\WLFS\' -TaskName $Nome
+    for ($i = 0; $i -lt 600; $i++) {
+        Start-Sleep -Milliseconds 500
+        $info = Get-ScheduledTaskInfo -TaskPath '\WLFS\' -TaskName $Nome
+        if ($info.LastRunTime -ne $antesDaTarefa -and (Get-ScheduledTask -TaskPath '\WLFS\' -TaskName $Nome).State -ne 'Running') { break }
+    }
+    # Le de novo: o resultado lido antes do estado ainda podia ser 'rodando'
+    $info = Get-ScheduledTaskInfo -TaskPath '\WLFS\' -TaskName $Nome
+    $log = @(Get-LogAtual | Select-Object -Skip $logAntes)
+    $log | Out-Host
+    return @{ Codigo = $info.LastTaskResult; Log = $log }
 }
-# Le de novo: o resultado lido antes do estado ainda podia ser 'rodando'
-$info = Get-ScheduledTaskInfo -TaskPath '\WLFS\' -TaskName 'Perfis ao ligar'
-$log = @(Get-LogAtual | Select-Object -Skip $logAntes)
-$log | Out-Host
-Confere 'tarefa do boot terminou sem erro' ($info.LastTaskResult -eq 0) "codigo $($info.LastTaskResult)"
+
+# --- 5. O notebook liga de novo: a tarefa do boot, como SISTEMA, antes de o aluno entrar
+$t = Invoke-TarefaDoWLFS 'Perfis ao ligar'
+$log = $t.Log
+Confere 'tarefa do boot terminou sem erro' ($t.Codigo -eq 0) "codigo $($t.Codigo)"
 Confere 'tarefa do boot sem ERRO no log' (-not ($log -match '\[ERRO\]')) (($log -match '\[ERRO\]') -join ' | ')
 Confere 'ao ligar, Chrome do aluno de fabrica' ((Get-PerfisDoChrome) -eq 0) "$(Get-PerfisDoChrome) perfil(is)"
 Confere 'ao ligar, Desktop do aluno limpo' (-not (Test-Path -LiteralPath (Join-Path $Script:PerfilDoAluno 'Desktop\trabalho.txt')))
@@ -302,6 +311,24 @@ $r = Invoke-ChromeDoAluno
 Confere 'Chrome do aluno abriu no perfil dele e fechou' ($r[0] -eq 'CODIGO 0') $r[0]
 $n = Test-NadaFicaNoChrome (Join-Path $Script:PerfilDoAluno 'AppData\Local\Google\Chrome\User Data')
 Write-Host "INFO    Chrome sem janela no perfil de verdade, depois de fechar: $($n.Como)"
+
+# --- 7. Um aluno usa e sai da conta: a tarefa "Limpeza ao sair" (o Windows
+# a chama quando o aluno sai; aqui ela e chamada do mesmo jeito, como SISTEMA)
+$null = Invoke-ComoAluno "$env:SystemRoot\System32\cmd.exe" '/c echo trabalho> "%USERPROFILE%\Desktop\outro.txt" & mkdir C:\JogosDoAluno2 & echo x> C:\JogosDoAluno2\a.txt' -Esperar
+Exit-ContaDoAluno
+# Um perfil do Chrome que ficou (o convidado nao deixa; aqui e plantado)
+$velho = Join-Path $Script:PerfilDoAluno 'AppData\Local\Google\Chrome\User Data\Profile 3'
+New-Item -ItemType Directory -Path $velho -Force | Out-Null
+Set-Content -LiteralPath (Join-Path $velho 'Preferences') -Value '{}' -Encoding ASCII
+Confere 'aluno usou a conta: arquivo, pasta no C: e perfil no Chrome' ((Test-Path -LiteralPath (Join-Path $Script:PerfilDoAluno 'Desktop\outro.txt')) -and (Test-Path -LiteralPath 'C:\JogosDoAluno2') -and (Get-PerfisDoChrome) -ge 1) "$(Get-PerfisDoChrome) perfil(is)"
+Confere 'aluno saiu da conta' (Wait-ContaDoAlunoFechada)
+$t = Invoke-TarefaDoWLFS 'Limpeza ao sair'
+Confere 'ao sair, tarefa terminou sem erro' ($t.Codigo -eq 0) "codigo $($t.Codigo)"
+Confere 'ao sair, sem ERRO no log' (-not ($t.Log -match '\[ERRO\]')) (($t.Log -match '\[ERRO\]') -join ' | ')
+Confere 'ao sair, Chrome do aluno de fabrica' ((Get-PerfisDoChrome) -eq 0) "$(Get-PerfisDoChrome) perfil(is)"
+Confere 'ao sair, Desktop do aluno limpo' (-not (Test-Path -LiteralPath (Join-Path $Script:PerfilDoAluno 'Desktop\outro.txt')))
+Confere 'ao sair, pasta do aluno na raiz do C: apagada' (-not (Test-Path -LiteralPath 'C:\JogosDoAluno2'))
+Confere 'ao sair, a conta do aluno continua (conta que fica)' (Test-Path -LiteralPath (Join-Path $Script:PerfilDoAluno 'NTUSER.DAT'))
 Write-Host ''
 if ($falhas.Count) { Write-Host "$($falhas.Count) falha(s):"; $falhas | ForEach-Object { Write-Host "  - $_" }; exit 1 }
 Write-Host 'Conta de aluno: tudo conferido.'

@@ -58,7 +58,27 @@ try {
             Start-Sleep -Seconds 2
         }
     }
+    # O mascote de verdade, aberto como no notebook: le sozinho a pagina da
+    # frente (numa linha propria) e fecha a aba do jogo; a aula fica aberta.
+    $null = Start-Process $exe -PassThru
+    Start-Sleep -Seconds 5
+    foreach ($caso in @(@{ Pagina = '/b'; Titulo = 'Corrida Turbo'; Fecha = $true }, @{ Pagina = '/a'; Titulo = 'Fra'; Fecha = $false })) {
+        $perfil = Join-Path $pasta ('perfil-vivo-' + [guid]::NewGuid().ToString('N'))
+        $null = Start-Process $navegadores[0].Exe -ArgumentList @("--user-data-dir=$perfil", '--guest', '--no-first-run', '--no-default-browser-check', '--window-size=1366,768', "http://127.0.0.1:$porta$($caso.Pagina)") -PassThru
+        $aberta = $true
+        foreach ($s in 1..30) {
+            Start-Sleep -Seconds 1
+            $aberta = [bool](Get-Process -Name 'chrome' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like "$($caso.Titulo)*" })
+            if (-not $aberta -and $s -gt 3) { break }
+        }
+        $certo = $aberta -ne $caso.Fecha
+        if (-not $certo) { $falhas++ }
+        Write-Host ("===== mascote aberto, {0}: aba {1} (esperado {2}) =====" -f $caso.Pagina, $(if ($aberta) { 'aberta' } else { 'fechada' }), $(if ($caso.Fecha) { 'fechada' } else { 'aberta' }))
+        Get-Process -Name 'chrome' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 2
+    }
 } finally {
+    Get-Process -Name 'Mascote' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Stop-Process -Id $servidor.Id -Force -ErrorAction SilentlyContinue
 }
 if ($falhas) { Write-Host "::error::Leitura das paginas: $falhas pagina(s) com a decisao errada"; exit 1 }

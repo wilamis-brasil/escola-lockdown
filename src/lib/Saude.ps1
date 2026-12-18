@@ -397,12 +397,21 @@ function Test-WLDesligamentos {
 # ---------- Wi-Fi ----------
 # Placa de Wi-Fi que o Windows pode desligar para poupar bateria e a causa
 # mais comum de "o Wi-Fi caiu e so volta reiniciando" em notebook barato.
-# A economia fica desligada so na placa (o plano de energia nao muda).
+# A economia fica desligada so na placa (o plano de energia nao muda), pelo
+# mesmo caminho da caixa "O computador pode desligar este dispositivo" do
+# Gerenciador de Dispositivos: MSPower_DeviceEnable (root\wmi), cuja
+# instancia e o PnPDeviceID da placa seguido de "_0". O
+# Set-NetAdapterPowerManagement nao tem essa opcao.
 function Get-WLWiFiQueDorme {
+    $placas = @(Get-NetAdapter -Physical -ErrorAction Stop | Where-Object { [string]$_.MediaType -eq 'Native 802.11' -and [string]$_.PnPDeviceID })
+    if (-not $placas.Count) { return , @() }
+    $energia = @(Get-CimInstance -Namespace 'root\wmi' -ClassName 'MSPower_DeviceEnable' -ErrorAction SilentlyContinue | Where-Object { $_.Enable -eq $true })
     $lista = @()
-    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction Stop | Where-Object { [string]$_.MediaType -eq 'Native 802.11' })) {
-        $p = Get-NetAdapterPowerManagement -Name $a.Name -ErrorAction SilentlyContinue
-        if ($p -and [string]$p.AllowComputerToTurnOffDevice -eq 'Enabled') { $lista += $a }
+    foreach ($a in $placas) {
+        $prefixo = [string]$a.PnPDeviceID + '_'
+        foreach ($e in $energia) {
+            if (([string]$e.InstanceName).StartsWith($prefixo, [StringComparison]::OrdinalIgnoreCase)) { $lista += [pscustomobject]@{ Name = $a.Name; Energia = $e } }
+        }
     }
     return , $lista
 }
@@ -414,7 +423,7 @@ function Test-WLWiFiDorme {
 }
 
 function Repair-WLWiFiDorme {
-    Invoke-WLCadaItem (Get-WLWiFiQueDorme) { param($a) $a.Name } { param($a) Set-NetAdapterPowerManagement -Name $a.Name -AllowComputerToTurnOffDevice Disabled -NoRestart -ErrorAction Stop }
+    Invoke-WLCadaItem (Get-WLWiFiQueDorme) { param($a) $a.Name } { param($a) Set-CimInstance -InputObject $a.Energia -Property @{ Enable = $false } -ErrorAction Stop }
 }
 
 # Quedas do Wi-Fi nas ultimas 24 h com o notebook acordado. Queda a 2

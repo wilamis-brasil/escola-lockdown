@@ -42,11 +42,25 @@ async function conectar() {
   throw new Error('o Chrome da conta de aluno nao abriu a porta de depuracao');
 }
 
+async function abaAberta(cdp) {
+  for (let i = 0; i < 40; i++) {
+    const { targetInfos } = await cdp.enviar('Target.getTargets');
+    const pagina = targetInfos.find((t) => t.type === 'page');
+    if (pagina) return pagina.targetId;
+    await dormir(500);
+  }
+  const { targetId } = await cdp.enviar('Target.createTarget', { url: 'about:blank' });
+  return targetId;
+}
+
 async function principal() {
   const cdp = await conectar();
   if (nomes.length) {
-    const { targetId } = await cdp.enviar('Target.createTarget', { url: 'chrome://policy' });
-    const { sessionId } = await cdp.enviar('Target.attachToTarget', { targetId, flatten: true });
+    // Com o convidado obrigatorio o Chrome nao abre aba nova por fora
+    // (Target.createTarget falha): usa a aba que ele abriu e navega nela.
+    const aba = await abaAberta(cdp);
+    const { sessionId } = await cdp.enviar('Target.attachToTarget', { targetId: aba, flatten: true });
+    await cdp.enviar('Page.navigate', { url: 'chrome://policy' }, sessionId);
     let texto = '';
     for (let i = 0; i < 20 && !nomes.every((n) => texto.includes(n)); i++) {
       await dormir(1000);

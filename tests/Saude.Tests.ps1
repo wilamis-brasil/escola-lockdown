@@ -352,25 +352,29 @@ Describe 'Conferencias da automanutencao' {
     }
     It 'Wi-Fi: economia de energia na placa sai; placa com cabo e Wi-Fi sem a opcao ficam' {
         Mock Get-NetAdapter { @(
-            [pscustomobject]@{ Name = 'Wi-Fi'; Status = 'Up'; MediaType = 'Native 802.11'; InterfaceDescription = 'Realtek Wireless' },
-            [pscustomobject]@{ Name = 'Wi-Fi 2'; Status = 'Up'; MediaType = 'Native 802.11'; InterfaceDescription = 'Intel Wireless' },
-            [pscustomobject]@{ Name = 'Ethernet'; Status = 'Up'; MediaType = '802.3'; InterfaceDescription = 'Realtek PCIe' }) }
-        Mock Get-NetAdapterPowerManagement { [pscustomobject]@{ AllowComputerToTurnOffDevice = 'Enabled' } } -ParameterFilter { $Name -eq 'Wi-Fi' }
-        Mock Get-NetAdapterPowerManagement { [pscustomobject]@{ AllowComputerToTurnOffDevice = 'Unsupported' } } -ParameterFilter { $Name -eq 'Wi-Fi 2' }
-        Mock Get-NetAdapterPowerManagement { [pscustomobject]@{ AllowComputerToTurnOffDevice = 'Enabled' } } -ParameterFilter { $Name -eq 'Ethernet' }
-        Mock Set-NetAdapterPowerManagement { }
+            [pscustomobject]@{ Name = 'Wi-Fi'; Status = 'Up'; MediaType = 'Native 802.11'; InterfaceDescription = 'Realtek Wireless'; PnPDeviceID = 'PCI\VEN_10EC&DEV_B822\4&1' },
+            [pscustomobject]@{ Name = 'Wi-Fi 2'; Status = 'Up'; MediaType = 'Native 802.11'; InterfaceDescription = 'Intel Wireless'; PnPDeviceID = 'PCI\VEN_8086&DEV_2723\4&2' },
+            [pscustomobject]@{ Name = 'Ethernet'; Status = 'Up'; MediaType = '802.3'; InterfaceDescription = 'Realtek PCIe'; PnPDeviceID = 'PCI\VEN_10EC&DEV_8168\4&3' }) }
+        # Wi-Fi com a caixa marcada (letras do Windows em caixa diferente),
+        # Wi-Fi 2 ja desmarcado, Ethernet marcado mas e cabo
+        Mock Get-CimInstance { @(
+            [pscustomobject]@{ InstanceName = 'pci\ven_10ec&dev_b822\4&1_0'; Enable = $true },
+            [pscustomobject]@{ InstanceName = 'PCI\VEN_8086&DEV_2723\4&2_0'; Enable = $false },
+            [pscustomobject]@{ InstanceName = 'PCI\VEN_10EC&DEV_8168\4&3_0'; Enable = $true }) } -ParameterFilter { $ClassName -eq 'MSPower_DeviceEnable' }
+        Mock Set-CimInstance { } -RemoveParameterType InputObject
         $t = Test-WLWiFiDorme
         $t.Ok | Should -BeFalse
         $t.Detalhe | Should -BeLike '*: Wi-Fi'
         Repair-WLWiFiDorme
-        Should -Invoke Set-NetAdapterPowerManagement -Times 1 -Exactly -ParameterFilter { $Name -eq 'Wi-Fi' -and [string]$AllowComputerToTurnOffDevice -eq 'Disabled' -and $NoRestart }
+        Should -Invoke Set-CimInstance -Times 1 -Exactly -ParameterFilter { $InputObject.InstanceName -eq 'pci\ven_10ec&dev_b822\4&1_0' -and $Property.Enable -eq $false }
     }
     It 'Wi-Fi: queda perto de dormir ou desligar nao conta; queda com o notebook acordado conta' {
         $agora = Get-Date
-        $Script:Quedas = @(1..12 | ForEach-Object { [pscustomobject]@{ TimeCreated = $agora.AddMinutes(-10 * $_) } })
+        $Script:Quedas = @(1..14 | ForEach-Object { [pscustomobject]@{ TimeCreated = $agora.AddMinutes(-10 * $_) } })
         Mock Get-WinEvent { $Script:Quedas } -ParameterFilter { $FilterHashtable.Id -eq 8003 }
         Mock Get-WinEvent { @([pscustomobject]@{ TimeCreated = $agora.AddMinutes(-10).AddSeconds(30) }, [pscustomobject]@{ TimeCreated = $agora.AddMinutes(-20).AddSeconds(-90) }, [pscustomobject]@{ TimeCreated = $agora.AddMinutes(-30) }) } -ParameterFilter { $FilterHashtable.LogName -eq 'System' }
-        Get-WLQuedasDoWiFi | Should -Be 9
+        # 14 quedas, 3 perto de dormir ou desligar: 11, acima do limite (10)
+        Get-WLQuedasDoWiFi | Should -Be 11
         (Test-WLQuedasDoWiFi).Ok | Should -BeFalse
         $Script:Quedas = @($Script:Quedas | Select-Object -First 4)
         (Test-WLQuedasDoWiFi).Ok | Should -BeTrue

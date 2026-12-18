@@ -59,7 +59,7 @@ Uma correção que volta a ser desfeita em dois dias seguidos para de brigar e v
 | Placa de rede desativada | adaptador físico desativado | reativa | aviso |
 | Dispositivo com erro (rede, teclado, mouse, touchpad, som, vídeo) | código de erro do Gerenciador de Dispositivos | teclado, mouse e touchpad desativados voltam; com erro, reinicia o dispositivo | aviso com o código; tela de toque e som desativados de propósito ficam |
 | Wi-Fi conectado sem endereço | endereço 169.254 | renova o endereço e limpa o cache de nomes | aviso |
-| Wi-Fi que o Windows desliga para poupar bateria | economia de energia ligada na placa | desliga essa economia só na placa | aviso: driver do fabricante |
+| Wi-Fi que o Windows desliga para poupar bateria | caixa "o computador pode desligar este dispositivo" marcada na placa | desmarca essa caixa só na placa, como no Gerenciador de Dispositivos | aviso: driver do fabricante |
 | Wi-Fi caindo | 10 quedas ou mais em 24 h com o notebook acordado | nada (é driver ou sinal) | aviso: driver do fabricante ou sinal na sala |
 
 O WLFS não grava DNS nem muda a rede da FDE.

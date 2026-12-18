@@ -340,6 +340,14 @@ function Get-WLEstadoLinhas {
     function Add-Linha([string]$Rotulo, [string]$Valor, [string]$Tom = 'ok') {
         $linhas.Add([pscustomobject]@{ Rotulo = $Rotulo; Valor = $Valor; Tom = $Tom })
     }
+    # Uma camada que se le por um resumo (@{ Texto; Tom }): se a leitura
+    # falhar, a linha diz por que, e o resto do VERIFICAR continua.
+    function Add-Resumo([string]$Rotulo, [scriptblock]$Ler) {
+        try {
+            $r = & $Ler
+            if ($r) { Add-Linha $Rotulo $r.Texto $(if ($r.Tom) { $r.Tom } else { 'ok' }) }
+        } catch { Add-Linha $Rotulo "nao deu para conferir: $($_.Exception.Message)" 'atencao' }
+    }
     Add-Linha 'Windows' ("{0} ({1}, build {2})" -f $w.Nome, $w.Edicao, $w.Build)
     Add-Linha 'Instalado' $(if ($estado.InstaladoEm) { "sim, versao $($estado.Versao), em $(Format-WLData $estado.InstaladoEm)" } else { 'nao' }) $(if ($estado.InstaladoEm) { 'ok' } else { 'ruim' })
     $al = $null
@@ -409,14 +417,8 @@ function Get-WLEstadoLinhas {
             Add-Linha 'Inicio rapido' $ir.Texto $(if ($ir.Ligado -or $Cfg.DesligarInicioRapido) { 'ok' } else { 'atencao' })
         } catch { Add-Linha 'Inicio rapido' "nao deu para conferir: $($_.Exception.Message)" 'atencao' }
     }
-    try {
-        $rs = Get-WLRestauracaoResumo $Cfg
-        Add-Linha 'Restauracao' $rs.Texto $rs.Tom
-    } catch { Add-Linha 'Restauracao' "nao deu para conferir: $($_.Exception.Message)" 'atencao' }
-    try {
-        $oc = Get-WLContasOcultasResumo $Cfg
-        if ($oc) { Add-Linha 'Administrador' $oc.Texto $oc.Tom }
-    } catch { Add-Linha 'Administrador' "nao deu para conferir: $($_.Exception.Message)" 'atencao' }
+    Add-Resumo 'Restauracao' { Get-WLRestauracaoResumo $Cfg }
+    Add-Resumo 'Administrador' { Get-WLContasOcultasResumo $Cfg }
     if ($Cfg.RaioXDeMemoria) {
         try {
             $rx = Get-WLRaioXResumo
@@ -436,37 +438,21 @@ function Get-WLEstadoLinhas {
         } catch { Add-Linha 'Navegadores' "nao deu para conferir: $($_.Exception.Message)" 'atencao' }
     }
     if ($Cfg.ListasDeBloqueio['ia.txt']) {
-        try {
+        Add-Resumo 'IA do Windows' {
             $pacotes = @()
             if (Get-Command Get-AppxPackage -ErrorAction SilentlyContinue) {
                 $pacotes = @(Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { $Script:WL_AppsIA -contains [string]$_.Name })
             }
             $pol = (Test-WLRegDWord $Script:HKLM 'SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot' 'TurnOffWindowsCopilot' 1) -and
                    (Test-WLRegDWord $Script:HKLM $Script:WL_ChaveIA 'RemoveMicrosoftCopilotApp' 1)
-            $ia = Get-WLIAResumo $pacotes (Get-WLAppsDaGestao) $pol
-            Add-Linha 'IA do Windows' $ia.Texto $ia.Tom
-        } catch { Add-Linha 'IA do Windows' "nao deu para conferir: $($_.Exception.Message)" 'atencao' }
+            Get-WLIAResumo $pacotes (Get-WLAppsDaGestao) $pol
+        }
     }
-    try {
-        $masc = Get-WLMascoteResumo $Cfg (Get-WLPausaEstado) $estado
-        Add-Linha 'Mascote' $masc.Texto $masc.Tom
-    } catch { Add-Linha 'Mascote' "nao deu para conferir: $($_.Exception.Message)" 'atencao' }
-    try {
-        $tec = Get-WLTecladoResumo $Cfg (Get-WLBatimentosDoTeclado)
-        Add-Linha 'Teclado' $tec.Texto $tec.Tom
-    } catch { Add-Linha 'Teclado' "nao deu para conferir: $($_.Exception.Message)" 'atencao' }
-    try {
-        $disp = Get-WLDispositivosResumo $Cfg
-        if ($disp) { Add-Linha 'Mouse e touchpad' $disp.Texto $disp.Tom }
-    } catch { Add-Linha 'Mouse e touchpad' "nao deu para conferir: $($_.Exception.Message)" 'atencao' }
-    try {
-        $pad = Get-WLChromePadraoResumo $Cfg $w
-        Add-Linha 'Navegador padrao' $pad.Texto $pad.Tom
-    } catch { Add-Linha 'Navegador padrao' "nao deu para conferir: $($_.Exception.Message)" 'atencao' }
-    try {
-        $tir = Get-WLTirarResumo $Cfg $estado
-        Add-Linha 'Programas que nao abrem' $tir.Texto $tir.Tom
-    } catch { Add-Linha 'Programas que nao abrem' "nao deu para conferir: $($_.Exception.Message)" 'atencao' }
+    Add-Resumo 'Mascote' { Get-WLMascoteResumo $Cfg (Get-WLPausaEstado) $estado }
+    Add-Resumo 'Teclado' { Get-WLTecladoResumo $Cfg (Get-WLBatimentosDoTeclado) }
+    Add-Resumo 'Mouse e touchpad' { Get-WLDispositivosResumo $Cfg }
+    Add-Resumo 'Navegador padrao' { Get-WLChromePadraoResumo $Cfg $w }
+    Add-Resumo 'Programas que nao abrem' { Get-WLTirarResumo $Cfg $estado }
     $todasTarefas = @(Get-ScheduledTask -TaskPath $Script:WL_TaskPath -ErrorAction SilentlyContinue)
     $depois = @($todasTarefas | Where-Object { [string]$_.TaskName -like 'Abrir depois*' })
     if ($depois.Count) {

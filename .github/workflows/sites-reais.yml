@@ -1,0 +1,21 @@
+name: Sites reais
+
+on: [push, workflow_dispatch]
+
+jobs:
+  sites-reais:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Ler sites de verdade
+        run: node tests/integracao/sites-reais.mjs "C:\Program Files\Google\Chrome\Application\chrome.exe" tests/sites-reais.txt sites-reais.jsonl 6
+      - name: Nota de cada site com o codigo do Mascote
+        shell: powershell
+        run: .\tests\integracao\Testar-Extensao.ps1 -Dados sites-reais.jsonl -SoNota
+      - name: Dados no log
+        if: always()
+        run: node -e "const z=require('zlib'),f=require('fs');const b=z.gzipSync(f.readFileSync('sites-reais.jsonl')).toString('base64');console.log('=====DADOS-INICIO=====');for(let i=0;i<b.length;i+=4000)console.log(b.slice(i,i+4000));console.log('=====DADOS-FIM=====')"

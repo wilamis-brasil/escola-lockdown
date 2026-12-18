@@ -1,0 +1,4 @@
+*.zip
+*.log
+TestResults/
+src/mascote/memes/

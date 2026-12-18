@@ -1,0 +1,67 @@
+# Outros navegadores e outros buscadores. LIGADA por padrao (ApenasChromeEEdge).
+# Na escola so valem o Chrome (busca Google) e o Edge (busca Bing): os sites
+# para baixar outros navegadores, as versoes portateis e os outros
+# buscadores ficam bloqueados. Sites de desenvolvedor da Mozilla
+# (developer.mozilla.org) continuam liberados pela lista de permitidos.
+
+# Sites para baixar outros navegadores
+opera.com
+brave.com
+vivaldi.com
+vivaldi.net
+mozilla.org
+firefox.com
+torproject.org
+waterfox.net
+librewolf.net
+floorp.app
+palemoon.org
+seamonkey-project.org
+maxthon.com
+ucweb.com
+thorium.rocks
+slimjet.com
+srware.net
+epicbrowser.com
+centbrowser.com
+chromium.woolyss.com
+avast.com/secure-browser
+avg.com/secure-browser
+ccleaner.com/ccleaner-browser
+
+# Programas portateis e portais de download (navegador e jogo sem instalar)
+portableapps.com
+softonic.com
+softonic.com.br
+uptodown.com
+filehippo.com
+malavida.com
+baixaki.com.br
+superdownloads.com.br
+majorgeeks.com
+
+# Outros buscadores (Google e Bing ficam, com SafeSearch)
+duckduckgo.com
+duck.com
+ecosia.org
+startpage.com
+qwant.com
+search.yahoo.com
+yandex.com
+yandex.ru
+ya.ru
+baidu.com
+search.naver.com
+mojeek.com
+swisscows.com
+presearch.com
+metager.org
+searx.be
+search.aol.com
+ask.com
+dogpile.com
+kagi.com
+yep.com
+gibiru.com
+lilo.org
+oceanhero.today

@@ -1,0 +1,9 @@
+# Mensageiros. DESLIGADA por padrao: mensagens sao importantes para o estudo.
+# O WhatsApp NUNCA e bloqueado (esta em permitidos.txt).
+# Para bloquear os de baixo, mude 'mensageiros.txt' para $true no config.psd1.
+telegram.org
+web.telegram.org
+t.me
+discord.com
+discord.gg
+discordapp.com

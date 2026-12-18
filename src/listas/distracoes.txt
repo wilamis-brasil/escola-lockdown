@@ -1,0 +1,76 @@
+# Streaming de filmes, series, lives e anime/mangas.
+# YouTube e musica (Spotify, Deezer...) continuam liberados.
+# Apostas ficam em apostas.txt.
+# --- Streaming de filmes e series ---
+netflix.com
+nflxvideo.net
+primevideo.com
+disneyplus.com
+starplus.com
+max.com
+hbomax.com
+globoplay.globo.com
+paramountplus.com
+pluto.tv
+tv.apple.com
+mubi.com
+tubitv.com
+tubi.tv
+viki.com
+iq.com
+wetv.vip
+telecineplay.com.br
+clarotvmais.com.br
+looke.com.br
+# --- Lives e streamers ---
+twitch.tv
+ttvnw.net
+kick.com
+trovo.live
+nimo.tv
+booyah.live
+bigo.tv
+# --- Anime, mangas e webtoons ---
+crunchyroll.com
+funimation.com
+hidive.com
+animefire.plus
+animefire.net
+betteranime.net
+animesdigital.org
+animesonlinecc.to
+animesonline.cc
+anroll.net
+goyabu.to
+goyabu.com
+hianime.to
+aniwatch.to
+aniwave.to
+9anime.to
+zoro.to
+gogoanime3.co
+anitube.vip
+mangadex.org
+mangalivre.net
+lermanga.org
+mangahost4.com
+mangakakalot.com
+manganato.com
+webtoons.com
+tapas.io
+# --- Filmes, series e futebol piratas ---
+redecanais.ac
+redecanais.cloud
+redecanais.dev
+topflix.tv
+megafilmeshd50.com
+overflix.net
+filmesonlinegratis.cc
+superflix.to
+assistirseriesonline.cc
+futemax.app
+futemax.gratis
+multicanais.com
+multicanais.vip
+rojadirecta.me
+streameast.app

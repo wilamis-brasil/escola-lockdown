@@ -1,0 +1,73 @@
+# Redes sociais, encontros e chats com estranhos.
+# WhatsApp e Messenger continuam liberados (estao em permitidos.txt).
+# --- Redes sociais ---
+tiktok.com
+tiktokv.com
+musical.ly
+instagram.com
+cdninstagram.com
+facebook.com
+fb.com
+fb.watch
+twitter.com
+x.com
+twimg.com
+threads.net
+threads.com
+snapchat.com
+kwai.com
+kwai.net
+likee.video
+tumblr.com
+bsky.app
+bereal.com
+lemon8-app.com
+triller.co
+clubhouse.com
+vk.com
+ok.ru
+mastodon.social
+truthsocial.com
+gettr.com
+gab.com
+myspace.com
+hi5.com
+tagged.com
+taringa.net
+weheartit.com
+9gag.com
+ifunny.co
+4chan.org
+4channel.org
+# --- Perguntas anonimas e amizade com estranhos ---
+ask.fm
+tellonym.me
+ngl.link
+yubo.live
+getwizz.com
+amino.app
+aminoapps.com
+# --- Encontros (proibidos para menores) ---
+tinder.com
+badoo.com
+bumble.com
+happn.com
+meetme.com
+grindr.com
+hinge.co
+# --- Chat de video com estranhos ---
+ome.tv
+omegle.com
+chatroulette.com
+emeraldchat.com
+chatrandom.com
+camsurf.com
+shagle.com
+monkey.app
+uhmegle.com
+thundr.com
+tinychat.com
+joingy.com
+azarlive.com
+chathub.cam
+coomeet.com

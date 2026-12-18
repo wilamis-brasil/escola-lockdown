@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Subconjunto do esquema do AppLocker usado pelo WLFS. Versao com "*" e recusada de proposito. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:simpleType name="Versao"><xs:restriction base="xs:string"><xs:pattern value="([0-9]{1,5}\.){3}[0-9]{1,5}"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="VersaoOuTudo"><xs:union memberTypes="Versao"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="*"/></xs:restriction></xs:simpleType></xs:union></xs:simpleType>
+  <xs:simpleType name="Guid"><xs:restriction base="xs:string"><xs:pattern value="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="Sid"><xs:restriction base="xs:string"><xs:pattern value="S-1-[0-9]+(-[0-9]+)+"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="Acao"><xs:restriction base="xs:string"><xs:enumeration value="Allow"/><xs:enumeration value="Deny"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="NaoVazio"><xs:restriction base="xs:string"><xs:minLength value="1"/></xs:restriction></xs:simpleType>
+  <xs:complexType name="CondCaminho"><xs:attribute name="Path" type="NaoVazio" use="required"/></xs:complexType>
+  <xs:complexType name="CondEditor"><xs:sequence><xs:element name="BinaryVersionRange">
+      <xs:complexType><xs:attribute name="LowSection" type="Versao" use="required"/><xs:attribute name="HighSection" type="Versao" use="required"/></xs:complexType>
+    </xs:element></xs:sequence>
+    <xs:attribute name="PublisherName" type="NaoVazio" use="required"/><xs:attribute name="ProductName" type="NaoVazio" use="required"/><xs:attribute name="BinaryName" type="NaoVazio" use="required"/></xs:complexType>
+  <xs:attributeGroup name="Regra">
+    <xs:attribute name="Id" type="Guid" use="required"/><xs:attribute name="Name" type="NaoVazio" use="required"/>
+    <xs:attribute name="Description" type="xs:string"/><xs:attribute name="UserOrGroupSid" type="Sid" use="required"/>
+    <xs:attribute name="Action" type="Acao" use="required"/>
+  </xs:attributeGroup>
+  <xs:complexType name="Excecoes"><xs:choice maxOccurs="unbounded">
+      <xs:element name="FilePathCondition" type="CondCaminho"/><xs:element name="FilePublisherCondition" type="CondEditor"/></xs:choice></xs:complexType>
+  <xs:element name="AppLockerPolicy"><xs:complexType>
+    <xs:sequence><xs:element name="RuleCollection" minOccurs="0" maxOccurs="5"><xs:complexType>
+      <xs:sequence><xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="FilePathRule"><xs:complexType><xs:sequence>
+          <xs:element name="Conditions"><xs:complexType><xs:sequence><xs:element name="FilePathCondition" type="CondCaminho"/></xs:sequence></xs:complexType></xs:element>
+          <xs:element name="Exceptions" type="Excecoes" minOccurs="0"/></xs:sequence><xs:attributeGroup ref="Regra"/></xs:complexType></xs:element>
+        <xs:element name="FilePublisherRule"><xs:complexType><xs:sequence>
+          <xs:element name="Conditions"><xs:complexType><xs:sequence><xs:element name="FilePublisherCondition" type="CondEditor"/></xs:sequence></xs:complexType></xs:element>
+          <xs:element name="Exceptions" type="Excecoes" minOccurs="0"/></xs:sequence><xs:attributeGroup ref="Regra"/></xs:complexType></xs:element>
+        <xs:element name="FileHashRule"><xs:complexType><xs:sequence>
+          <xs:element name="Conditions"><xs:complexType><xs:sequence><xs:any processContents="skip" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+          </xs:sequence><xs:attributeGroup ref="Regra"/></xs:complexType></xs:element>
+      </xs:choice>
+      <xs:element name="RuleCollectionExtensions" minOccurs="0"><xs:complexType><xs:sequence><xs:any processContents="skip" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+      </xs:sequence>
+      <xs:attribute name="Type" use="required"><xs:simpleType><xs:restriction base="xs:string">
+        <xs:enumeration value="Exe"/><xs:enumeration value="Msi"/><xs:enumeration value="Script"/><xs:enumeration value="Dll"/><xs:enumeration value="Appx"/></xs:restriction></xs:simpleType></xs:attribute>
+      <xs:attribute name="EnforcementMode" use="required"><xs:simpleType><xs:restriction base="xs:string">
+        <xs:enumeration value="NotConfigured"/><xs:enumeration value="AuditOnly"/><xs:enumeration value="Enabled"/></xs:restriction></xs:simpleType></xs:attribute>
+    </xs:complexType></xs:element></xs:sequence>
+    <xs:attribute name="Version" use="required"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="1"/></xs:restriction></xs:simpleType></xs:attribute>
+  </xs:complexType>
+  <xs:unique name="UmaColecaoPorTipo"><xs:selector xpath="RuleCollection"/><xs:field xpath="@Type"/></xs:unique>
+  <xs:unique name="IdUnico"><xs:selector xpath="RuleCollection/*"/><xs:field xpath="@Id"/></xs:unique>
+  </xs:element>
+</xs:schema>

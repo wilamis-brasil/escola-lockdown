@@ -1,0 +1,130 @@
+name: CI
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  test:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Sintaxe
+        run: |
+          $falhas = 0
+          Get-ChildItem -Recurse -Include *.ps1, *.psd1 | ForEach-Object {
+            $erros = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$erros)
+            foreach ($e in $erros) { Write-Host "$($_.Name):$($e.Extent.StartLineNumber) $($e.Message)"; $falhas++ }
+          }
+          if ($falhas) { exit 1 }
+
+      - name: PSScriptAnalyzer
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $r = Invoke-ScriptAnalyzer -Path src -Recurse -Severity Error
+          $r | Format-Table -AutoSize
+          if ($r) { exit 1 }
+
+      - name: Pester
+        run: |
+          # Os testes sao do Pester 5; o 6 mudou mocks e nomes com <...>.
+          Install-Module Pester -MinimumVersion 5.2 -MaximumVersion 5.99 -Force -SkipPublisherCheck -Scope CurrentUser
+          Import-Module Pester -MinimumVersion 5.2 -MaximumVersion 5.99
+          $r = Invoke-Pester -Path tests -Output Detailed -PassThru
+          if ($r.FailedCount -gt 0) { exit 1 }
+
+  # Instalacao de verdade numa maquina Windows descartavel do GitHub:
+  # instala, repete, reaplica, desinstala e confere que tudo voltou.
+  instalacao:
+    needs: test
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Instalar, conferir e desinstalar
+        run: .\tests\integracao\Testar-Instalacao.ps1
+
+      # O upload so aceita caminhos no mesmo disco: junta tudo numa pasta.
+      - name: Juntar logs e fotos do registro
+        if: always()
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP 'artefatos'
+          New-Item -ItemType Directory -Path $dest -Force | Out-Null
+          if (Test-Path 'C:\ProgramData\WLFS\Logs') { Copy-Item 'C:\ProgramData\WLFS\Logs' (Join-Path $dest 'Logs') -Recurse -Force -ErrorAction SilentlyContinue }
+          Get-ChildItem (Join-Path $env:RUNNER_TEMP 'wlfs-teste') -Filter 'foto-*' -ErrorAction SilentlyContinue | Copy-Item -Destination $dest -Recurse -Force -ErrorAction SilentlyContinue
+
+      - name: Guardar logs e fotos do registro
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: logs-instalacao
+          path: ${{ runner.temp }}\artefatos
+          if-no-files-found: ignore
+
+  # QA: config ruim, modo restrito, pasta com acento, conta de aluno sem
+  # administrador com AppLocker em Bloquear, trava, relogio, backup estragado,
+  # atualizacao por cima da 2.0.0 (casos C01-C26 de docs/PLANO-DE-QA.md).
+  caminhos-dificeis:
+    needs: test
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Caminhos dificeis
+        run: .\tests\integracao\Testar-Caminhos-Dificeis.ps1
+
+      - name: Guardar logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: logs-caminhos-dificeis
+          path: C:\ProgramData\WLFS\Logs
+          if-no-files-found: ignore
+
+  # Leitura das paginas de ponta a ponta: extensao instalada pela politica
+  # oficial no Chrome e no Edge, a ponte aberta pelo navegador e paginas de
+  # teste (jogo fecha; estudo, escrita e planilha ficam).
+  extensao:
+    needs: test
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Extensao no Chrome e no Edge
+        run: .\tests\integracao\Testar-Extensao.ps1
+
+  # Fotos do visual: a tela de uma instalacao de verdade (gravada com as
+  # cores) e os avisos do mascote desenhados pelo proprio Mascote.exe.
+  fotos:
+    needs: test
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Gravar a tela e desenhar os avisos
+        run: .\tests\integracao\Fotos.ps1
+
+      - name: Guardar fotos
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: fotos
+          path: ${{ runner.temp }}\fotos
+          if-no-files-found: ignore

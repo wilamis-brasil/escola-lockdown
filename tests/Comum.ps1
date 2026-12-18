@@ -5,7 +5,7 @@
 $lib = Join-Path $PSScriptRoot '..\src\lib'
 # Mesma ordem do WLFS.ps1: todas as bibliotecas.
 foreach ($m in @('Context', 'Logging', 'Tela', 'TelaArte', 'Storage', 'Config', 'Platform', 'FileSystem', 'Registry', 'Users',
-                 'Policies', 'Mascote', 'Extensao', 'ModoSeguro', 'Dns', 'AppLocker', 'Tasks', 'Maintenance', 'Programas', 'Performance', 'Sistema', 'Saude', 'Governor', 'Install', 'Status')) {
+                 'Policies', 'Mascote', 'ModoSeguro', 'Dns', 'AppLocker', 'Tasks', 'Maintenance', 'Programas', 'Performance', 'Sistema', 'Saude', 'Governor', 'Install', 'Status')) {
     . (Join-Path $lib "$m.ps1")
 }
 # Variavel com nome errado estoura aqui. Versao 1, igual ao WL_ESTRITO do

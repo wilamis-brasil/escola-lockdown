@@ -92,23 +92,6 @@ jobs:
           path: C:\ProgramData\WLFS\Logs
           if-no-files-found: ignore
 
-  # Leitura das paginas de ponta a ponta: extensao instalada pela politica
-  # oficial no Chrome e no Edge, a ponte aberta pelo navegador e paginas de
-  # teste (jogo fecha; estudo, escrita e planilha ficam).
-  extensao:
-    needs: test
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: powershell
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Extensao no Chrome e no Edge
-        run: .\tests\integracao\Testar-Extensao.ps1
-
   # Leitura das paginas pelo mascote (acessibilidade do Windows) no Chrome
   # e no Edge de verdade.
   leitura:

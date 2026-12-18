@@ -322,12 +322,10 @@
     # jogo ("naaaah"), 30 minutos no site da Seduc (parabens) e YouTube demais
     # (mascote triste). Ele nao mexe no navegador, so le o endereco aberto.
     Mascote          = $true
-    # Leitura das paginas: uma extensao do proprio WLFS no Chrome e no Edge
-    # le o titulo, a descricao, o que ocupa a tela e o teclado (WASD e
-    # setas), e o mascote fecha site de jogo que nao esta em lista nenhuma.
-    # Nada sai do notebook. Precisa do Mascote. Nas contas de aluno o
-    # navegador abre num perfil que se apaga ao fechar (extensao nao roda no
-    # convidado) e sem aba anonima.
+    # Leitura das paginas: o mascote le a pagina aberta pela acessibilidade
+    # do Windows (o mesmo caminho do leitor de tela), sem extensao, entao
+    # vale no convidado. Fecha site de jogo que nao esta em lista nenhuma.
+    # Nada sai do notebook. Precisa do Mascote.
     LerPaginas       = $true
     # Limites da leitura das paginas. Uma pagina so fecha com duas provas
     # juntas: algo de jogo ocupando a tela E o nome dizendo jogo, ou um

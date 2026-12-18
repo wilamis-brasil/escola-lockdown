@@ -321,13 +321,55 @@ function Get-WLBloqueioDoMascote {
     return $null
 }
 
+# A pagina e lida pelo proprio mascote (acessibilidade do Windows), entao
+# a leitura so existe com ele ligado.
+function Test-WLLeituraDePaginas {
+    param([hashtable]$Cfg)
+    return [bool]($Cfg.Mascote -and $Cfg.LerPaginas)
+}
+
+# Ate a 3.4 uma extensao lia a pagina e falava com uma copia do mascote
+# (Ponte.exe) pelas mensagens nativas. No convidado extensao nao roda, entao
+# ela saiu; isto apaga o que ela deixou no notebook. As politicas da
+# extensao voltam sozinhas pelo cofre (Complete-WLManagedRun).
+$Script:WL_SobrasDaExtensao = @(
+    'SOFTWARE\Google\Chrome\NativeMessagingHosts\br.wlfs.mascote',
+    'SOFTWARE\Microsoft\Edge\NativeMessagingHosts\br.wlfs.mascote'
+)
+
+function Remove-WLSobrasDaExtensao {
+    if ($Script:WL_Simular) { return }
+    $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
+    try {
+        foreach ($k in $Script:WL_SobrasDaExtensao) {
+            try { $base.DeleteSubKeyTree($k, $false) } catch { Write-WLFalhaIgnorada $_ 'Remove-WLSobrasDaExtensao' }
+        }
+    } finally { $base.Close() }
+    $pasta = $Script:WL_MascotePasta.TrimEnd('\') + '\'
+    foreach ($p in @(Get-Process -Name 'Ponte*' -ErrorAction SilentlyContinue)) {
+        $caminho = $null
+        try { $caminho = [string]$p.Path } catch { Write-WLFalhaIgnorada $_ 'Remove-WLSobrasDaExtensao' }  # fechou no meio
+        if ($caminho -and $caminho.StartsWith($pasta, [StringComparison]::OrdinalIgnoreCase)) {
+            try { $p.Kill(); $null = $p.WaitForExit(5000) } catch { Write-WLFalhaIgnorada $_ 'Remove-WLSobrasDaExtensao' }
+        }
+    }
+    if (Test-Path -LiteralPath $Script:WL_MascotePasta) {
+        foreach ($f in @(Get-ChildItem -LiteralPath $Script:WL_MascotePasta -Filter 'Ponte*' -File -Force -ErrorAction SilentlyContinue)) {
+            Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue  # aberta: sai na proxima vez
+        }
+        Remove-WLTreeNoFollow (Join-Path $Script:WL_MascotePasta 'extensao')
+    }
+    Remove-WLTreeNoFollow (Join-Path $Script:WL_Root 'extensao')
+    Remove-Item -LiteralPath (Join-Path $Script:WL_Root 'extensao-chave.xml') -Force -ErrorAction SilentlyContinue
+}
+
 function Uninstall-WLMascote {
     if ($Script:WL_Simular) {
         if (Test-Path -LiteralPath $Script:WL_MascotePasta) { Write-WLLog "Removeria o mascote de $($Script:WL_MascotePasta)." 'SIMULAR' }
         return
     }
     $null = Stop-WLMascote
-    Uninstall-WLExtensao
+    Remove-WLSobrasDaExtensao
     if (Test-Path -LiteralPath $Script:WL_MascotePasta) {
         Remove-WLTreeNoFollow $Script:WL_MascotePasta
         if (Test-Path -LiteralPath $Script:WL_MascotePasta) { Write-WLLog "Nao consegui apagar $($Script:WL_MascotePasta) (programa em uso?); some depois de reiniciar e rodar de novo." 'AVISO' }
@@ -465,11 +507,6 @@ function Get-WLMascoteResumo {
     if ([int]$Cfg.MinutosDeYouTube -gt 0) { $texto += "; YouTube para por $($Cfg.MinutosSemYouTube) min depois de $($Cfg.MinutosDeYouTube) min seguidos" }
     if ($Pausa -and (Test-WLPausaAtiva $Cfg $Pausa)) { $texto += ("; YouTube em pausa ate {0:HH:mm}" -f (Get-WLPausaAte $Pausa)) }
     $tom = 'ok'
-    if (Test-WLLeituraDePaginas $Cfg) {
-        $ext = Get-WLExtensaoResumo
-        $texto += "; $($ext.Texto)"
-        if ($ext.Tom -ne 'ok') { $tom = $ext.Tom }
-    }
     foreach ($r in (Get-WLRecadosDoMascote)) {
         if ($r.Ultimo) { $texto += "; ultimo aviso mostrado: $($r.Ultimo)" }
         # falha que o mascote contornou sozinho: so informa (nada parou)

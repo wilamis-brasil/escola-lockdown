@@ -233,143 +233,13 @@ Describe 'Bibliotecas' {
     }
 }
 
-Describe 'Leitura das paginas (extensao)' {
-    BeforeAll {
-        # Le o cabecalho do .crx (protobuf): lista de @{ Campo; Dados }
-        function Read-Proto {
-            param([byte[]]$B)
-            $saida = @()
-            $i = 0
-            while ($i -lt $B.Length) {
-                $v = 0L; $s = 0
-                do { $x = $B[$i]; $i++; $v = $v -bor (([long]($x -band 0x7F)) -shl $s); $s += 7 } while ($x -band 0x80)
-                $campo = [int]($v -shr 3)
-                $n = 0L; $s = 0
-                do { $x = $B[$i]; $i++; $n = $n -bor (([long]($x -band 0x7F)) -shl $s); $s += 7 } while ($x -band 0x80)
-                $saida += @{ Campo = $campo; Dados = [byte[]]$B[$i..($i + $n - 1)] }
-                $i += $n
-            }
-            return , $saida
-        }
-        $Script:PastaExt = Join-Path $Script:Src 'extensao'
-        $Script:HKLMOriginal = 'HKEY_LOCAL_MACHINE'
-    }
-    It 'a chave do notebook e criada uma vez e o id fica o mesmo' {
-        $a = Get-WLIdDaExtensaoDoNotebook
-        $b = Get-WLIdDaExtensaoDoNotebook
-        $a | Should -Match '^[a-p]{32}$'
-        $b | Should -Be $a
-    }
-    It 'o .crx (CRX3) tem a chave, o id e uma assinatura que confere' {
-        $rsa = Get-WLChaveDaExtensao
-        try {
-            $zip = New-WLZipDaExtensao @{ 'manifest.json' = '{"version": "1.0"}'; 'a.js' = 'var x = 1;' }
-            $crx = New-WLCrx $zip $rsa
-            [Text.Encoding]::ASCII.GetString($crx, 0, 4) | Should -Be 'Cr24'
-            [BitConverter]::ToUInt32($crx, 4) | Should -Be 3
-            $tam = [int][BitConverter]::ToUInt32($crx, 8)
-            $cab = [byte[]]$crx[12..(11 + $tam)]
-            $resto = [byte[]]$crx[(12 + $tam)..($crx.Length - 1)]
-            [Convert]::ToBase64String($resto) | Should -Be ([Convert]::ToBase64String($zip))
-            $campos = Read-Proto $cab
-            $prova = @($campos | Where-Object { $_.Campo -eq 2 })[0].Dados
-            $assinados = @($campos | Where-Object { $_.Campo -eq 10000 })[0].Dados
-            $p = Read-Proto $prova
-            $pub = @($p | Where-Object { $_.Campo -eq 1 })[0].Dados
-            $sig = @($p | Where-Object { $_.Campo -eq 2 })[0].Dados
-            [Convert]::ToBase64String($pub) | Should -Be ([Convert]::ToBase64String((Get-WLChavePublicaDer $rsa)))
-            $sha = [Security.Cryptography.SHA256]::Create()
-            $h = $sha.ComputeHash($pub)
-            $crxId = (Read-Proto $assinados)[0].Dados
-            [Convert]::ToBase64String($crxId) | Should -Be ([Convert]::ToBase64String([byte[]]$h[0..15]))
-            $dados = New-Object IO.MemoryStream
-            $t = [Text.Encoding]::ASCII.GetBytes('CRX3 SignedData'); $dados.Write($t, 0, $t.Length); $dados.WriteByte(0)
-            $dados.Write([BitConverter]::GetBytes([uint32]$assinados.Length), 0, 4)
-            $dados.Write($assinados, 0, $assinados.Length); $dados.Write($zip, 0, $zip.Length)
-            $rsa.VerifyData($dados.ToArray(), $sha, $sig) | Should -BeTrue
-            # O zip abre e tem os arquivos
-            Add-Type -AssemblyName System.IO.Compression
-            $z = New-Object IO.Compression.ZipArchive((New-Object IO.MemoryStream(, $resto)), [IO.Compression.ZipArchiveMode]::Read)
-            (@($z.Entries | ForEach-Object { $_.FullName }) | Sort-Object) -join ',' | Should -Be 'a.js,manifest.json'
-            $z.Dispose()
-        } finally { $rsa.Dispose() }
-    }
-    It 'o mesmo codigo da o mesmo .crx byte a byte (zip sem hora da maquina)' {
-        $a = New-WLZipDaExtensao @{ 'manifest.json' = '{}' }
-        Start-Sleep -Milliseconds 1100
-        $b = New-WLZipDaExtensao @{ 'manifest.json' = '{}' }
-        [Convert]::ToBase64String($a) | Should -Be ([Convert]::ToBase64String($b))
-    }
-    It 'versao da extensao: <V> revisao <R> = <Esperado>' -ForEach @(
-        @{ V = '3.3.0'; R = 1; Esperado = '3.3.0.1' }
-        @{ V = '3.3.0'; R = 70000; Esperado = '3.3.0.65535' }
-        @{ V = '3.3'; R = 2; Esperado = '3.3.0.2' }
-        @{ V = 'teste'; R = 4; Esperado = '0.0.0.4' }
-    ) {
-        Get-WLVersaoDaExtensao $V $R | Should -Be $Esperado
-    }
-    It 'o manifest do pacote ganha a versao e o endereco do update.xml, e continua JSON valido' {
-        $texto = [IO.File]::ReadAllText((Join-Path $Script:PastaExt 'manifest.json'))
-        $m = Get-WLManifestoDaExtensao $texto '3.3.0.7' 'file:///C:/Program%20Files/WLFS/extensao/update.xml' | ConvertFrom-Json
-        $m.version | Should -Be '3.3.0.7'
-        $m.update_url | Should -Be 'file:///C:/Program%20Files/WLFS/extensao/update.xml'
-        $m.manifest_version | Should -Be 3
-        @($m.permissions) | Should -Contain 'nativeMessaging'
-        $m.content_scripts[0].all_frames | Should -BeTrue
-        { Get-WLManifestoDaExtensao '{"name": "x"}' '1.0' 'file:///x' } | Should -Throw
-    }
-    It 'update.xml e host.json validos, com o id e a ponte' {
-        $x = [xml](Get-WLUpdateXml 'abcdefghijklmnopabcdefghijklmnop' 'file:///C:/Program%20Files/WLFS/extensao/wlfs.crx' '3.3.0.1')
-        $x.gupdate.app.appid | Should -Be 'abcdefghijklmnopabcdefghijklmnop'
-        $x.gupdate.app.updatecheck.version | Should -Be '3.3.0.1'
-        $x.gupdate.app.updatecheck.codebase | Should -Be 'file:///C:/Program%20Files/WLFS/extensao/wlfs.crx'
-        $j = Get-WLHostJson 'abcdefghijklmnopabcdefghijklmnop' 'C:\Program Files\WLFS\Ponte.exe' | ConvertFrom-Json
-        $j.name | Should -Be $Script:WL_ExtensaoNome
-        $j.path | Should -Be 'C:\Program Files\WLFS\Ponte.exe'
-        $j.type | Should -Be 'stdio'
-        @($j.allowed_origins) -join ',' | Should -Be 'chrome-extension://abcdefghijklmnopabcdefghijklmnop/'
-        Get-WLEntradaDaExtensao 'abcdefghijklmnopabcdefghijklmnop' | Should -Match '^abcdefghijklmnopabcdefghijklmnop;file:///.+/update\.xml$'
-        (Get-WLEntradaDaExtensao 'abcdefghijklmnopabcdefghijklmnop') | Should -Not -Match ' '
-    }
-    It 'a ponte nunca conta como mascote aberto' {
-        (Split-Path -Leaf $Script:WL_PonteExe) | Should -Not -BeLike 'Mascote*'
-        (Split-Path -Parent $Script:WL_PonteExe) | Should -Be $Script:WL_MascotePasta
-    }
-    It 'a extensao nao manda nada para fora do notebook' {
-        foreach ($f in @('fundo.js', 'pagina.js')) {
-            $t = [IO.File]::ReadAllText((Join-Path $Script:PastaExt $f))
-            $t | Should -Not -Match '\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|importScripts|https?://' -Because $f
-        }
-        [IO.File]::ReadAllText((Join-Path $Script:PastaExt 'fundo.js')) | Should -Match ([regex]::Escape("const HOST = '$($Script:WL_ExtensaoNome)'"))
-    }
-    It 'VERIFICAR: leitura nao montada fica em atencao; montada mostra o contato e a ultima aba fechada' {
-        Mock Test-WLHostNativo { $false }
-        (Get-WLExtensaoResumo).Tom | Should -Be 'atencao'
-        Mock Test-WLHostNativo { $true }
-        Mock Test-Path { $true }
-        Mock Get-WLSidsCarregados { @('S-1-5-21-1') }
-        Mock Get-ItemProperty { [pscustomobject]@{ ExtensaoContato = '2026-12-18 10:00:00'; ExtensaoQuando = '2026-12-18 09:59:00'; ExtensaoMotivo = 'teclado|Desafio' } }
-        $r = Get-WLExtensaoResumo
-        $r.Tom | Should -Be 'ok'
-        $r.Texto | Should -Match 'falou com o mascote em 2026-12-18 10:00:00'
-        $r.Texto | Should -Match 'ultima aba fechada pela pagina: 2026-12-18 09:59:00 \(teclado\)'
-        # Sem contato: fora de dominio e de MDM o navegador recusa a extensao
-        Mock Get-ItemProperty { [pscustomobject]@{ ExtensaoContato = '' } }
-        Mock Get-WLGestao { [pscustomobject]@{ Dominio = ''; EntraId = $false; Mdm = @('Deploy Authority', 'Cloud Authority', 'Local Authority') } }
-        $r = Get-WLExtensaoResumo
-        $r.Tom | Should -Be 'atencao'
-        $r.Texto | Should -Match 'nao aparece no dominio nem num MDM'
-        Mock Get-WLGestao { [pscustomobject]@{ Dominio = ''; EntraId = $true; Mdm = @('MS DM Server') } }
-        $r = Get-WLExtensaoResumo
-        $r.Tom | Should -Be 'ok'
-        $r.Texto | Should -Match 'ainda nao falou com o mascote'
-    }
+Describe 'Leitura das paginas pelo mascote' {
     It 'leitura das paginas so com o mascote ligado' {
         Test-WLLeituraDePaginas (ConvertTo-WLConfig @{}) | Should -BeTrue
         Test-WLLeituraDePaginas (ConvertTo-WLConfig @{ LerPaginas = $false }) | Should -BeFalse
         Test-WLLeituraDePaginas (ConvertTo-WLConfig @{ Mascote = $false }) | Should -BeFalse
     }
-    It 'politica: a extensao entra a forca e a ponte e liberada; desligada, as listas voltam ao original' {
+    It 'politica: nenhuma extensao entra a forca e nenhum programa recebe mensagens do navegador' {
         $Script:Listas = @{}
         Mock Write-WLLog { }
         Mock Set-WLManagedValue { }
@@ -381,14 +251,25 @@ Describe 'Leitura das paginas (extensao)' {
         $Script:HKLM = $Script:HKLMOriginal
         Set-WLBrowserPolicies (ConvertTo-WLConfig @{}) @{} $l
         foreach ($c in @($Script:WL_ChaveChrome, $Script:WL_ChaveEdge)) {
-            @($Script:Listas["$c\ExtensionInstallForcelist"]).Count | Should -Be 1
-            $Script:Listas["$c\ExtensionInstallForcelist"][0] | Should -Match '^[a-p]{32};file:///'
-            @($Script:Listas["$c\NativeMessagingAllowlist"]) -join ',' | Should -Be $Script:WL_ExtensaoNome
+            $Script:Listas.ContainsKey("$c\ExtensionInstallForcelist") | Should -BeFalse
+            $Script:Listas.ContainsKey("$c\NativeMessagingAllowlist") | Should -BeFalse
         }
-        Set-WLBrowserPolicies (ConvertTo-WLConfig @{ LerPaginas = $false }) @{} $l
-        foreach ($c in @($Script:WL_ChaveChrome, $Script:WL_ChaveEdge)) {
-            @($Script:Listas["$c\ExtensionInstallForcelist"]).Count | Should -Be 0
-            @($Script:Listas["$c\NativeMessagingAllowlist"]).Count | Should -Be 0
-        }
+    }
+    It 'o que a extensao da 3.4 deixou no notebook sai na instalacao' {
+        $raiz = $Script:WL_Root; $pasta = $Script:WL_MascotePasta
+        $Script:WL_Root = Join-Path $TestDrive 'raiz'
+        $Script:WL_MascotePasta = Join-Path $TestDrive 'programa'
+        try {
+            foreach ($f in @("$($Script:WL_Root)\extensao\manifest.json", "$($Script:WL_Root)\extensao-chave.xml",
+                             "$($Script:WL_MascotePasta)\Ponte.exe", "$($Script:WL_MascotePasta)\Ponte.old-1.exe", "$($Script:WL_MascotePasta)\extensao\update.xml")) {
+                New-Item -ItemType Directory -Path (Split-Path $f) -Force | Out-Null
+                Set-Content -LiteralPath $f -Value 'x'
+            }
+            Set-Content -LiteralPath "$($Script:WL_MascotePasta)\Mascote.exe" -Value 'x'
+            Remove-WLSobrasDaExtensao
+            Test-Path -LiteralPath "$($Script:WL_Root)\extensao" | Should -BeFalse
+            Test-Path -LiteralPath "$($Script:WL_Root)\extensao-chave.xml" | Should -BeFalse
+            @(Get-ChildItem -LiteralPath $Script:WL_MascotePasta -Force | ForEach-Object { $_.Name }) | Should -Be @('Mascote.exe')
+        } finally { $Script:WL_Root = $raiz; $Script:WL_MascotePasta = $pasta }
     }
 }

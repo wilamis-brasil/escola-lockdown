@@ -32,8 +32,6 @@ Describe 'Mascote' {
         Remove-Item -LiteralPath "Registry::$($Script:HKCU)\$($Script:ChaveNav)" -Recurse -Force -ErrorAction SilentlyContinue
         # Como no config.psd1 do pacote: a lista de jogos ligada
         $Script:CfgM = ConvertTo-WLConfig @{ ListasDeBloqueio = @{ 'jogos.txt' = $true } }
-        # A linha da leitura das paginas tem testes proprios
-        Mock Get-WLExtensaoResumo { [pscustomobject]@{ Texto = 'leitura das paginas montada'; Tom = 'ok' } }
     }
     AfterEach { $Script:HKLM = $Script:HKLMOriginal }
 

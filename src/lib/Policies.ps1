@@ -297,12 +297,6 @@ function Limit-WLListaDoNavegador {
 function Set-WLBrowserPolicies {
     param([hashtable]$Cfg, [hashtable]$Cofre, $Listas)
     $m = $Script:HKLM
-    $forcadas = [string[]]@()
-    $ponte = [string[]]@()
-    if (Test-WLLeituraDePaginas $Cfg) {
-        $forcadas = [string[]]@(Get-WLEntradaDaExtensao (Get-WLIdDaExtensaoDoNotebook))
-        $ponte = [string[]]@($Script:WL_ExtensaoNome)
-    }
     foreach ($n in $Script:WL_Navegadores) {
         $c = $n.Chave
         $ehEdge = $n.Nome -eq 'Edge'
@@ -337,10 +331,6 @@ function Set-WLBrowserPolicies {
             Set-WLManagedList $m "$c\ExtensionInstallBlocklist" @('*') $Cofre
             Set-WLManagedList $m "$c\ExtensionInstallAllowlist" ([string[]]@($Cfg.ExtensoesPermitidas)) $Cofre
         }
-        # Leitura das paginas: a extensao do WLFS entra pela politica oficial
-        # (Extensao.ps1). Desligada, as listas voltam ao que eram.
-        Set-WLManagedList $m "$c\ExtensionInstallForcelist" $forcadas $Cofre
-        Set-WLManagedList $m "$c\NativeMessagingAllowlist" $ponte $Cofre
         # IA que da a resposta pronta dentro do navegador
         if ($Cfg.ListasDeBloqueio['ia.txt']) {
             if ($ehEdge) {

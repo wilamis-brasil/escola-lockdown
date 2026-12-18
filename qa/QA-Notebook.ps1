@@ -415,10 +415,9 @@ function Test-Leituras {
         Confere 'A04' 'Chrome: DNS do navegador desligado' ((Get-Valor $ch 'DnsOverHttpsMode') -eq 'off') ("DnsOverHttpsMode = {0}" -f (Get-Valor $ch 'DnsOverHttpsMode'))
         $bl = Get-QuantosValores "$ch\URLBlocklist"
         Confere 'A04' 'Chrome: lista de bloqueio' ($bl -gt 0) "$bl item(ns)"
-        if ($Cfg['LerPaginas'] -ne $false) {
-            $fl = Get-QuantosValores "$ch\ExtensionInstallForcelist"
-            Confere 'A04' 'Chrome: extensao do WLFS na lista de instalacao' ($fl -gt 0) "$fl item(ns)"
-        }
+        # O convidado nao roda extensao: nada pode entrar a forca
+        $fl = Get-QuantosValores "$ch\ExtensionInstallForcelist"
+        Confere 'A04' 'Chrome: nenhuma extensao a forca' ($fl -eq 0) "$fl item(ns)"
     }
     Conferir 'A05' 'contas' {
         foreach ($p in (Get-Perfis $Cfg)) {
@@ -819,8 +818,9 @@ function Invoke-Etapa3 {
         $ch = "$hku\Software\Policies\Google\Chrome"
         Confere 'E03' 'Chrome: perfil que se apaga ao fechar' ((Get-Valor $ch 'ForceEphemeralProfiles') -eq 1) ("ForceEphemeralProfiles = {0}" -f (Get-Valor $ch 'ForceEphemeralProfiles'))
         Confere 'E03' 'Chrome: aluno nao cria perfil' ((Get-Valor $ch 'BrowserAddPersonEnabled') -eq 0) ("BrowserAddPersonEnabled = {0}" -f (Get-Valor $ch 'BrowserAddPersonEnabled'))
-        if ($Cfg['LerPaginas'] -ne $false) { Confere 'E03' 'Chrome: aba anonima fechada' ((Get-Valor $ch 'IncognitoModeAvailability') -eq 1) ("IncognitoModeAvailability = {0}" -f (Get-Valor $ch 'IncognitoModeAvailability')) }
-        else { Confere 'E03' 'Chrome: so convidado' ((Get-Valor $ch 'BrowserGuestModeEnforced') -eq 1) ("BrowserGuestModeEnforced = {0}" -f (Get-Valor $ch 'BrowserGuestModeEnforced')) }
+        Confere 'E03' 'Chrome: so convidado' ((Get-Valor $ch 'BrowserGuestModeEnforced') -eq 1) ("BrowserGuestModeEnforced = {0}" -f (Get-Valor $ch 'BrowserGuestModeEnforced'))
+        $ed = "$hku\Software\Policies\Microsoft\Edge"
+        Confere 'E03' 'Edge: so convidado' ((Get-Valor $ed 'BrowserGuestModeEnforced') -eq 1) ("BrowserGuestModeEnforced = {0}" -f (Get-Valor $ed 'BrowserGuestModeEnforced'))
     }
     Conferir 'E04' 'Chrome fechado sem perfil' {
         $pasta = [string]$aluno.Pasta

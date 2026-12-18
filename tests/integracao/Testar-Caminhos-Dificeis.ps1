@@ -279,6 +279,12 @@ try {
     $cofre = Get-Content -LiteralPath $arqCofre -Raw -Encoding UTF8 | ConvertFrom-Json
     $cofre | Add-Member -NotePropertyName 'SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist|*LISTA*' -NotePropertyValue ([pscustomobject]@{ Existia = $false; Valores = [pscustomobject]@{}; Aplicada = $true }) -Force
     [IO.File]::WriteAllText($arqCofre, ($cofre | ConvertTo-Json -Depth 30), (New-Object Text.UTF8Encoding $false))
+    # E o que a extensao da 3.4 deixava: chave do notebook, ponte e host nativo
+    Set-Content -LiteralPath (Join-Path $raiz 'extensao-chave.xml') -Value '<RSAKeyValue/>' -Encoding ASCII
+    $kHost = 'HKLM:\SOFTWARE\Google\Chrome\NativeMessagingHosts\br.wlfs.mascote'
+    New-Item -Path $kHost -Force | Out-Null
+    $ponte = Join-Path $env:ProgramFiles 'WLFS\Ponte.exe'
+    if (Test-Path -LiteralPath (Split-Path $ponte)) { Set-Content -LiteralPath $ponte -Value 'x' -Encoding ASCII }
     New-Pacote $pacote ([ordered]@{ "ModoAppLocker = '\w+'" = "ModoAppLocker = 'Bloquear'"; '(?s)\}\s*$' = ("    ExtensaoMascote = ''`r`n}`r`n") })
     $r = Invoke-Passo 'C12 INSTALAR 2.1 por cima de uma 2.0.0' { Invoke-Bat $pacote 'INSTALAR.bat' }
     Confere 'C12' 'atualizacao termina com codigo 0' ($r.Codigo -eq 0) "codigo $($r.Codigo)"
@@ -287,8 +293,11 @@ try {
     $sobra = Get-Item -LiteralPath $kFl -ErrorAction SilentlyContinue
     $valores = @()
     if ($sobra) { $valores = @($sobra.GetValueNames() | ForEach-Object { [string]$sobra.GetValue($_) }) }
-    # Fica so a extensao do WLFS 3.3 (leitura das paginas): id;file:///...
-    Confere 'C12' 'politica de instalar a extensao antiga saiu' (@($valores | Where-Object { $_ -notmatch '^[a-p]{32};file:///' }).Count -eq 0) ($valores -join ' | ')
+    # Nenhuma extensao entra a forca (o navegador do aluno e o convidado)
+    Confere 'C12' 'politica de instalar extensao saiu' ($valores.Count -eq 0) ($valores -join ' | ')
+    Confere 'C12' 'chave da extensao da 3.4 apagada' (-not (Test-Path -LiteralPath (Join-Path $raiz 'extensao-chave.xml')))
+    Confere 'C12' 'host nativo da 3.4 apagado' (-not (Test-Path -LiteralPath $kHost))
+    Confere 'C12' 'ponte da 3.4 apagada' (-not (Test-Path -LiteralPath $ponte))
     Remove-Item -LiteralPath $kFl -Recurse -Force -ErrorAction SilentlyContinue
 
     # ===== C13-C15: conta de aluno, sem administrador, AppLocker em Bloquear

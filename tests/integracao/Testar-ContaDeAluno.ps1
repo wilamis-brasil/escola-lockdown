@@ -245,9 +245,9 @@ $pol = Get-PoliticasDaConta
 foreach ($par in @(
         @('SOFTWARE\Policies\Google\Chrome\ForceEphemeralProfiles', '1'),
         @('SOFTWARE\Policies\Google\Chrome\BrowserAddPersonEnabled', '0'),
-        @('SOFTWARE\Policies\Google\Chrome\IncognitoModeAvailability', '1'),
+        @('SOFTWARE\Policies\Google\Chrome\BrowserGuestModeEnforced', '1'),
         @('SOFTWARE\Policies\Microsoft\Edge\ForceEphemeralProfiles', '1'),
-        @('SOFTWARE\Policies\Microsoft\Edge\InPrivateModeAvailability', '1'))) {
+        @('SOFTWARE\Policies\Microsoft\Edge\BrowserGuestModeEnforced', '1'))) {
     Confere "conta do aluno com $($par[0] -replace '^SOFTWARE\\Policies\\', '')=$($par[1]) logo na instalacao" ($pol[$par[0]] -eq $par[1]) "veio '$($pol[$par[0]])'"
 }
 # ModoConfiguracoes 'BloquearTudo' (padrao) fecha o Painel e as
@@ -284,7 +284,7 @@ Confere 'ao ligar, a conta do aluno continua (conta que fica)' (Test-Path -Liter
 Confere 'ao ligar, nada da imagem saiu da raiz do C:' ((Test-Path -LiteralPath 'C:\Windows') -and (Test-Path -LiteralPath 'C:\Program Files') -and (Test-Path -LiteralPath $raiz))
 
 # --- 6. O aluno entra e abre o Chrome: as regras valem no navegador de verdade
-$nomes = @('ForceEphemeralProfiles', 'BrowserAddPersonEnabled', 'IncognitoModeAvailability', 'BrowserSignin', 'ExtensionInstallForcelist')
+$nomes = @('ForceEphemeralProfiles', 'BrowserAddPersonEnabled', 'BrowserGuestModeEnforced', 'BrowserSignin')
 $linhas = Invoke-ChromeDoAluno '' $nomes -Depurar
 Confere 'Chrome do aluno abriu e fechou normalmente' (@($linhas -match '^FECHADO$').Count -eq 1)
 foreach ($n in $nomes) {

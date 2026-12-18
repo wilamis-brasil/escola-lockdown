@@ -41,7 +41,7 @@ if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
 $ErrorActionPreference = 'Stop'
 $aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
 foreach ($modulo in @('Context', 'Logging', 'Tela', 'TelaArte', 'Storage', 'Config', 'Platform', 'FileSystem', 'Registry', 'Users',
-                      'Policies', 'Mascote', 'Extensao', 'ModoSeguro', 'Dns', 'AppLocker', 'Tasks', 'Maintenance', 'Programas', 'Performance', 'Sistema', 'Saude', 'Governor', 'Install', 'Status')) {
+                      'Policies', 'Mascote', 'ModoSeguro', 'Dns', 'AppLocker', 'Tasks', 'Maintenance', 'Programas', 'Performance', 'Sistema', 'Saude', 'Governor', 'Install', 'Status')) {
     . (Join-Path $aqui "lib\$modulo.ps1")
 }
 # Modo estrito so nos testes automaticos (WL_ESTRITO=1): variavel com nome
@@ -96,7 +96,6 @@ function Invoke-WLApplyAll {
     }
     Invoke-WLEtapa 'Navegador padrao e barra de tarefas' { Set-WLChromePadrao $Cfg $cofreMaquina $Windows }
     Invoke-WLEtapa 'Mascote do PROATI' { Install-WLMascote $Cfg $Pasta $Estado }
-    Invoke-WLEtapa 'Leitura das paginas' { Install-WLExtensao $Cfg $Pasta $Estado }
     Invoke-WLEtapa 'Trava do modo de seguranca' { Install-WLTravaModoSeguro $Cfg $Pasta $Estado }
     Invoke-WLEtapa 'Salvar o backup do computador' {
         Complete-WLManagedRun $Script:HKLM $cofreMaquina

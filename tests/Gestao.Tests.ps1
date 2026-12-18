@@ -756,12 +756,12 @@ Describe 'Backup ilegivel' {
 }
 
 Describe 'Arquivos do pacote no manifesto' {
-    It 'deixa fora o que o proprio WLFS grava (estado, backup, logs, copia de estado ilegivel, chave da extensao)' {
+    It 'deixa fora o que o proprio WLFS grava (estado, backup, logs, copia de estado ilegivel)' {
         $raizAntiga = $Script:WL_Root
         $Script:WL_Root = Join-Path $TestDrive ('manifesto' + (Get-Random))
         try {
             foreach ($rel in @('WLFS.ps1', 'lib\Tela.ps1', 'estado.json', 'estado.json.anterior', 'estado.json.ilegivel', 'estado.json.anterior.ilegivel',
-                               'trava.lock', 'mascote-compilado.tmp', 'extensao-chave.xml', 'Logs\WLFS-2026-12.log', 'Backup\maquina.json', 'pacote-velho-1\WLFS.ps1')) {
+                               'trava.lock', 'mascote-compilado.tmp', 'Logs\WLFS-2026-12.log', 'Backup\maquina.json', 'pacote-velho-1\WLFS.ps1')) {
                 $f = Join-Path $Script:WL_Root $rel
                 New-Item -ItemType Directory -Path (Split-Path $f) -Force | Out-Null
                 Set-Content -LiteralPath $f -Value 'x'

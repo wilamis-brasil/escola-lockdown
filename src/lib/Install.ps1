@@ -71,7 +71,7 @@ function Exit-WLLock {
 # com o pendrive tirado ou o disco cheio, deixa a versao instalada inteira, e
 # nunca metade nova e metade velha. As subpastas sao trocadas inteiras (arquivo
 # removido numa versao nova nao fica para tras).
-$Script:WL_SubpastasDoPacote = @('extensao', 'lib', 'listas', 'mascote', 'modo-seguro')
+$Script:WL_SubpastasDoPacote = @('lib', 'listas', 'mascote', 'modo-seguro')
 function Copy-WLPayload {
     param([Parameter(Mandatory)][string]$De)
     if ($Script:WL_Simular) { return }
@@ -125,6 +125,7 @@ function Copy-WLPayload {
     Remove-Item -LiteralPath (Join-Path $Script:WL_Root 'DESINSTALAR.bat') -Force -ErrorAction SilentlyContinue
     # Ate a 3.4 a pausa era so dos Shorts (estado e trava com outro nome)
     foreach ($arq in @('shorts.json', 'shorts.lock')) { Remove-Item -LiteralPath (Join-Path $Script:WL_Root $arq) -Force -ErrorAction SilentlyContinue }
+    Remove-WLSobrasDaExtensao
     Get-ChildItem -LiteralPath $Script:WL_Root -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
     Set-WLFolderAcl
     Write-WLLog "Arquivos copiados para $($Script:WL_Root)." 'OK'
@@ -141,8 +142,7 @@ function Get-WLPayloadFiles {
         $rel = Get-WLCaminhoNoPacote $_.FullName
         # pacote-*: sobra de uma troca do pacote, apagada na proxima instalacao.
         # .ilegivel: copia que o proprio WLFS guarda de um estado estragado.
-        # extensao-chave.xml: chave da extensao, criada no notebook (estado, nao pacote).
-        ($rel -notmatch '^(Logs|Backup|pacote-[^\\]+)\\') -and ($_.Extension -notin @('.json', '.anterior', '.tmp', '.lock', '.ilegivel')) -and ($rel -ne 'extensao-chave.xml')
+        ($rel -notmatch '^(Logs|Backup|pacote-[^\\]+)\\') -and ($_.Extension -notin @('.json', '.anterior', '.tmp', '.lock', '.ilegivel'))
     })
 }
 

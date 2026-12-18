@@ -20,7 +20,8 @@ A pergunta de cada teste: o que um aluno, um disco velho ou um técnico apressad
 | `tests\integracao\Testar-Instalacao.ps1` | instala, confere, reaplica, desinstala e compara com a foto |
 | `tests\integracao\Testar-Caminhos-Dificeis.ps1` | os casos abaixo |
 | `tests\integracao\Testar-ContaDeAluno.ps1` | instala, reinicia a tarefa de ligar, entra uma conta de aluno de verdade e confere Chrome de fábrica e regras |
-| `tests\integracao\Testar-Extensao.ps1` | a extensão no Chrome de verdade, com jogos e sites de estudo (e os sites reais a cada envio) |
+| `tests\integracao\Testar-Leitura.ps1` | o mascote lendo a página no Chrome e no Edge convidados, com jogo e site de estudo |
+| `tests\integracao\Testar-SitesReais.ps1` | centenas de sites de verdade no Chrome convidado, a cada envio (workflow Sites reais) |
 | `qa\QA-Notebook.ps1` | o teste do notebook real (`QA-NOTEBOOK.bat`); a parte que não depende do notebook roda na CI |
 
 Os dois de integração mexem na máquina: rodam só na CI (Windows do GitHub) ou com `-NestaMaquina` num notebook de teste.
@@ -56,9 +57,9 @@ A CI é um Windows Server limpo. Estes ficam para o notebook de verdade:
 - o mascote lendo a barra do Chrome e do Edge de verdade, e o pop-up na tela do notebook;
 - memória e velocidade num notebook de 4 GB com HD;
 - Wi-Fi caindo, troca de rede, bateria, disco cheio;
-- navegador do aluno: Chrome e Edge abrem num perfil que se apaga ao fechar, sem convidado e sem aba anônima; Google Sala de Aula e sites da Seduc entram com login normal; ao fechar e abrir, nada ficou salvo;
-- leitura das páginas: em `chrome://extensions` e `edge://extensions` aparece a extensão do WLFS, instalada pela política; o VERIFICAR diz quando ela falou com o mascote; um jogo `.io` ou de canvas fora da lista fecha a aba, e Sala de Aula, Wordwall, Khan Academy, Google Docs, planilhas e editores de código ficam abertos mesmo usando as setas;
-- 10 minutos reais de Shorts: aos 9 minutos o aviso, aos 10 o Chrome fecha e, aberto de novo, não oferece restaurar as abas (`Mascote.exe /pausa` só confere a pausa);
+- navegador do aluno: Chrome e Edge abrem só no modo convidado, sem aba anônima; Google Sala de Aula e sites da Seduc entram com login normal; ao fechar e abrir, nada ficou salvo;
+- leitura das páginas: um jogo `.io` ou de canvas fora da lista fecha a aba no convidado, e Sala de Aula, Wordwall, Khan Academy, Google Docs, planilhas e editores de código ficam abertos mesmo usando as setas; o VERIFICAR mostra quanto a última leitura levou;
+- 60 minutos seguidos de YouTube: a aba fecha, o YouTube fica fora por 10 minutos e volta sozinho; Shorts nunca abrem (`Mascote.exe /pausa` só confere a pausa);
 - limpeza com o aluno usando (mude `UltimaLimpeza` da conta em `estado.json` para 20 dias atrás e rode a tarefa Manutencao): pop-up de 2 minutos, Chrome fecha e volta sem perfil, pop-up "pode continuar usando", notebook usável durante a limpeza, arquivo salvo hoje em Downloads fica;
 - programas do aluno: instale o Opera na conta de aluno (fica em `AppData\Local\Programs`); depois da limpeza ele some, e Teams, OneDrive, BlueLab, Portal da Empresa e os apps da Seduc ficam;
 - Loja: não abre para ninguém, e os apps que o Intune manda continuam chegando;

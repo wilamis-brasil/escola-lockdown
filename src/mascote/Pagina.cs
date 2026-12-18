@@ -1,28 +1,17 @@
-// Jogo dentro de uma pagina que nenhuma lista conhece (resumo da extensao).
+// Jogo dentro de uma pagina que nenhuma lista conhece (o que o mascote le da pagina).
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
 using System.IO;
-using System.Runtime.InteropServices;
-using System.Security.AccessControl;
-using System.Security.Principal;
-using System.Text;
 using System.Text.RegularExpressions;
-using System.Threading;
-using System.Windows.Automation;
-using System.Windows.Forms;
-using Microsoft.Win32;
 
 namespace WLFS
 {
     // ---- Jogo dentro de uma pagina que nenhuma lista conhece --------------
     //
-    // A extensao manda um resumo de cada quadro da aba (a pagina e os
-    // iframes dentro dela). Fecha so com duas provas juntas, nunca com uma:
+    // O mascote le cada quadro da aba (a pagina e os iframes dentro dela)
+    // pela acessibilidade do Windows (Leitor.Ler). Fecha so com duas provas
+    // juntas, nunca com uma:
     //  1. um jogo ocupando a tela (canvas ou iframe grande com nome de jogo,
     //     ou motor de jogo como Unity e Construct) e o nome da pagina dizendo
     //     jogo; ou
@@ -31,8 +20,8 @@ namespace WLFS
     //     quase nenhuma outra, com alguma coisa grande ocupando a tela.
     // Palavra de aula no nome (aprender, escola, matematica...) libera, a
     // nao ser que o nome tambem diga desbloqueado. Anuncio, video, login e
-    // aviso de cookies nunca contam como jogo. Numeros medidos em 476 sites
-    // de verdade (tests/sites-reais.txt): nenhum site de estudo fechado.
+    // aviso de cookies nunca contam como jogo. Uma palavra sozinha, um
+    // canvas sozinho ou o teclado sozinho nunca fecham nada.
     internal static class Pagina
     {
         internal sealed class Resultado
@@ -129,10 +118,13 @@ namespace WLFS
 
         private static bool EhRuim(string endereco) { return Ruim.IsMatch(endereco ?? ""); }
 
+        // Link que leva a uma pagina de jogo (games.site.com, /jogos/...)
+        internal static bool LinkDeJogo(string endereco) { return !string.IsNullOrEmpty(endereco) && JogoNoEndereco.IsMatch(endereco); }
+
         private static string Junta(Dictionary<string, object> q, params string[] campos)
         {
             List<string> p = new List<string>();
-            foreach (string c in campos) { p.Add(Json.Txt(q, c)); }
+            foreach (string c in campos) { p.Add(Campos.Txt(q, c)); }
             return string.Join(" | ", p.ToArray());
         }
 
@@ -140,7 +132,7 @@ namespace WLFS
         private static bool MaiorIframe(Dictionary<string, object> q, out string src, out int pct)
         {
             src = ""; pct = 0;
-            foreach (string e in Json.Lista(q, "fr"))
+            foreach (string e in Campos.Lista(q, "fr"))
             {
                 int b = e.LastIndexOf(' ');
                 int n;
@@ -153,7 +145,7 @@ namespace WLFS
 
         private static bool TemMotorForte(Dictionary<string, object> q)
         {
-            foreach (string m in Json.Lista(q, "mo")) { if (Array.IndexOf(MotoresFortes, m) >= 0) { return true; } }
+            foreach (string m in Campos.Lista(q, "mo")) { if (Array.IndexOf(MotoresFortes, m) >= 0) { return true; } }
             return false;
         }
 
@@ -163,16 +155,16 @@ namespace WLFS
         {
             foreach (Dictionary<string, object> q in quadros)
             {
-                if (!Json.Sim(q, "top") && EhRuim(Json.Txt(q, "u"))) { continue; }
-                double cv = Json.Num(q, "cvp");
-                if (cv >= CanvasNaTela && cv <= 100 && (qualquer || JogoNoNome.IsMatch(Json.Txt(q, "cvn")) || TemMotorForte(q)))
+                if (!Campos.Sim(q, "top") && EhRuim(Campos.Txt(q, "u"))) { continue; }
+                double cv = Campos.Num(q, "cvp");
+                if (cv >= CanvasNaTela && cv <= 100 && (qualquer || JogoNoNome.IsMatch(Campos.Txt(q, "cvn")) || TemMotorForte(q)))
                 {
-                    return "canvas " + Json.Txt(q, "u");
+                    return "canvas " + Campos.Txt(q, "u");
                 }
                 string src; int pct;
                 if (MaiorIframe(q, out src, out pct) && pct >= IframeNaTela)
                 {
-                    string nomes = Json.Txt(q, "frn");
+                    string nomes = Campos.Txt(q, "frn");
                     if (EhRuim(src) || NomeRuim.IsMatch(nomes)) { continue; }
                     if (qualquer || JogoNoEndereco.IsMatch(src) || JogoNoNome.IsMatch(nomes)) { return "iframe " + src; }
                 }
@@ -182,9 +174,14 @@ namespace WLFS
 
         internal static bool TecladoDeJogo(Dictionary<string, object> q)
         {
-            Dictionary<string, object> kb = Json.Obj(q, "kb");
+            Dictionary<string, object> kb = Campos.Obj(q, "kb");
             if (kb == null) { return false; }
-            double m = Json.Num(kb, "m"), d = Json.Num(kb, "d"), h = Json.Num(kb, "h"), o = Json.Num(kb, "o");
+            return TeclasDeJogo(Campos.Num(kb, "m"), Campos.Num(kb, "d"), Campos.Num(kb, "h"), Campos.Num(kb, "o"));
+        }
+
+        // Muitas teclas de andar, seguradas, quase nenhuma outra (Andar.cs)
+        internal static bool TeclasDeJogo(double m, double d, double h, double o)
+        {
             return m >= TeclasDeAndar && d >= TeclasDiferentes && h >= TeclasSeguradas && m / (m + o) >= ParteDeTeclasDeAndar;
         }
 
@@ -195,9 +192,9 @@ namespace WLFS
             Resultado r = new Resultado();
             if (quadros == null || quadros.Count == 0) { return r; }
             Dictionary<string, object> topo = null;
-            foreach (Dictionary<string, object> q in quadros) { if (Json.Sim(q, "top")) { topo = q; break; } }
+            foreach (Dictionary<string, object> q in quadros) { if (Campos.Sim(q, "top")) { topo = q; break; } }
             if (topo == null) { topo = quadros[0]; }
-            string nome = Junta(topo, "ti", "og", "sn", "de", "kw");
+            string nome = Junta(topo, "ti", "de");
             Termos.Achado a = termos.Ver(nome);
             bool deAula = (a.Libera || TermosDeAula.Ver(nome).Libera) && !a.Agrava;
             if (deAula) { return r; }
@@ -207,17 +204,17 @@ namespace WLFS
                 List<string> sub = new List<string>();
                 foreach (Dictionary<string, object> q in quadros)
                 {
-                    string ti = Json.Txt(q, "ti");
-                    if (q != topo && !Json.Sim(q, "top") && ti.Length > 0 && !EhRuim(Json.Txt(q, "u"))) { sub.Add(ti); }
+                    string ti = Campos.Txt(q, "ti");
+                    if (q != topo && !Campos.Sim(q, "top") && ti.Length > 0 && !EhRuim(Campos.Txt(q, "u"))) { sub.Add(ti); }
                 }
                 if (sub.Count > 0) { jogo = DizJogo(termos.Ver(string.Join(" | ", sub.ToArray()))); }
             }
-            string titulo = Json.Txt(topo, "ti");
+            string titulo = Campos.Txt(topo, "ti");
             if (titulo.Length > 80) { titulo = titulo.Substring(0, 80); }
             string campo = Campo(quadros, false);
             if (campo != null && jogo) { r.Acao = "fechar"; r.Motivo = "jogo|" + titulo; return r; }
-            double lk = Json.Num(topo, "lk"), lkj = Json.Num(topo, "lkj");
-            if (lkj >= LinksDeJogo && lk > 0 && lkj / lk >= ParteDeLinksDeJogo && DizJogo(termos.Ver(Junta(topo, "ti", "og"))))
+            double lk = Campos.Num(topo, "lk"), lkj = Campos.Num(topo, "lkj");
+            if (lkj >= LinksDeJogo && lk > 0 && lkj / lk >= ParteDeLinksDeJogo && DizJogo(termos.Ver(Campos.Txt(topo, "ti"))))
             {
                 r.Acao = "fechar"; r.Motivo = "portal|" + titulo; return r;
             }

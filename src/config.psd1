@@ -329,10 +329,11 @@
     LerPaginas       = $true
     # Limites da leitura das paginas. Uma pagina so fecha com duas provas
     # juntas: algo de jogo ocupando a tela E o nome dizendo jogo, ou um
-    # portal de jogos, ou alguem jogando. Valores medidos em 476 sites de
-    # verdade (tests\sites-reais.txt) com zero site de estudo fechado.
-    # Baixar qualquer um deles fecha mais sites; mude so depois de rodar o
-    # workflow Sites reais.
+    # portal de jogos, ou alguem jogando. Os valores sao os que fecham zero
+    # site de estudo na lista de sites de verdade (tests\sites-reais.txt),
+    # lida no Chrome convidado pelo workflow Sites reais a cada envio.
+    # Baixar qualquer um deles fecha mais sites; mude so depois de rodar
+    # esse workflow.
     # Canvas (desenho) ocupando pelo menos 40% da tela: jogo de navegador
     # roda num canvas grande; grafico, mapa e lousa digital ficam abaixo.
     PaginaCanvasNaTela         = 40

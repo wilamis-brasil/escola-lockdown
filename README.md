@@ -38,7 +38,7 @@ O WLFS resolve as duas coisas: deixa o notebook só para estudo e faz a manuten�
 - O DNS seguro próprio do navegador fica desligado e travado: todo nome passa pelo DNS da rede, e o filtro da rede vale.
 
 **Limpa sozinho**
-- A cada vez que liga, nas contas de aluno, e de 5 em 5 dias nas outras, como de fábrica: Área de Trabalho, Downloads, Documentos, Imagens, Vídeos, Música, lixeira, navegadores e caches. O que está no OneDrive fica. Com o aluno usando, o mascote avisa 2 minutos antes.
+- A cada uso: quando o aluno sai da conta, ela volta de fábrica antes do próximo (Área de Trabalho, Downloads, Documentos, Imagens, Vídeos, Música, lixeira, navegadores e caches), e de novo ao ligar, para o caso de faltar energia. O administrador segue de 5 em 5 dias. O que está no OneDrive fica.
 - Junto, a limpeza do Windows: temporários, cache do Windows Update, relatórios de erro e o que sobrou em `C:\Users\Public` ou direto no `C:\`.
 - Apps que a escola não usa saem (`AppsParaRemover`), e programas que não abrem aqui também: Firefox, Opera, Play Games, Steam e parecidos (`TirarOQueNaoAbre`), com os atalhos.
 - Depois de instalar, o primeiro reinício faz a limpeza completa de todas as contas e do Windows.
@@ -58,7 +58,7 @@ O WLFS resolve as duas coisas: deixa o notebook só para estudo e faz a manuten�
 
 **Conversa com o aluno**
 - Um mascote em pop-up de vidro escuro no canto da tela avisa sobre jogo, comemora tempo de estudo, explica o bloqueio e avisa antes da limpeza. Humor seco, sem bronca.
-- Site de jogo que ninguém conhece também fecha: uma extensão própria lê a página aberta (o que ocupa a tela, motor de jogo, WASD e setas) e o mascote decide no notebook, sem mandar nada para fora. Um sinal sozinho nunca fecha.
+- Site de jogo que ninguém conhece também fecha: o mascote lê a página aberta pela acessibilidade do Windows (o que ocupa a tela, motor de jogo, WASD e setas), sem extensão e sem mandar nada para fora. Um sinal sozinho nunca fecha.
 
 ## Como funciona
 
@@ -69,8 +69,9 @@ INSTALAR.bat
   ├─ aplica as travas, filtros e a limpeza
   └─ cria as tarefas em \WLFS\, que rodam como SISTEMA:
        ├─ ao ligar ............... perfis de fora saem, conta de aluno de fábrica, tudo conferido
+       ├─ quando o aluno sai ..... a conta dele volta de fábrica
        ├─ no login e de hora em hora recoloca o que alguém mexeu
-       ├─ todo dia às 10h ........ manutenção e, de 5 em 5 dias, a limpeza
+       ├─ todo dia às 10h ........ manutenção e a limpeza do administrador
        └─ no login do aluno ...... abre o mascote
 ```
 

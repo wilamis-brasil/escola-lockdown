@@ -1,4 +1,4 @@
-// Num Lock sempre desligado e touchpad sempre ligado na conta do aluno.
+// Num Lock sempre desligado, touchpad sempre ligado e a contagem das teclas de andar.
 
 using System;
 using System.Collections.Generic;
@@ -36,6 +36,9 @@ namespace WLFS
     // Tecla que o fabricante trata no proprio teclado (firmware), sem passar
     // pelo Windows, nao aparece em nenhuma camada: o VERIFICAR mostra zero
     // teclas barradas com o touchpad "ligado no Windows".
+    // O mesmo gancho conta as teclas de andar para a leitura das paginas
+    // (Andar.cs). Ele roda se um dos dois estiver ligado; so conta, nunca
+    // guarda letra, e so barra com EvitarBagunca.
     internal static class Teclado
     {
         public const string VERSAO = "3.4.0";         // igual ao WL_Versao (o teste confere)
@@ -136,12 +139,21 @@ namespace WLFS
         // Contadores desde que o mascote abriu (o VERIFICAR mostra)
         private static int numBarrado, numApagado, touchBarrado, touchReligado;
 
-        public static void Iniciar()
+        private static bool barrar;      // Num Lock e touchpad (EvitarBagunca)
+        private static bool contar;      // teclas de andar para a leitura das paginas (Andar.cs)
+
+        // barrarTeclas: Num Lock desligado e touchpad ligado. contarAndar: o
+        // mesmo gancho conta as teclas de andar (so a contagem).
+        public static void Iniciar(bool barrarTeclas, bool contarAndar)
         {
+            barrar = barrarTeclas;
+            contar = contarAndar;
+            if (!barrar && !contar) { return; }
             Thread g = new Thread(LacoDoGancho);
             g.IsBackground = true;
             g.Priority = ThreadPriority.Highest;     // gancho lento o Windows tira sozinho
             g.Start();
+            if (!barrar) { return; }
             Thread t = new Thread(Laco);
             t.IsBackground = true;
             t.Priority = ThreadPriority.BelowNormal;
@@ -191,6 +203,8 @@ namespace WLFS
                     {
                         int m = wParam.ToInt32();
                         bool desce = (m == WM_KEYDOWN || m == WM_SYSKEYDOWN);
+                        if (contar) { Andar.Tecla(k.vkCode, desce, Andar.Agora()); }
+                        if (!barrar) { return CallNextHookEx(gancho, codigo, wParam, lParam); }
                         if (k.vkCode == VK_NUMLOCK)
                         {
                             if (desce) { Interlocked.Increment(ref numBarrado); }

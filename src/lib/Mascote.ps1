@@ -82,7 +82,7 @@ $Script:WL_LimitesDaPagina = @('PaginaCanvasNaTela', 'PaginaIframeNaTela', 'Pagi
 
 function Get-WLTextoDoIniDoMascote {
     param([hashtable]$Cfg)
-    $texto = "YouTube={0}`r`nPausa={1}`r`nSeduc=30`r`nShortsSempre={2}`r`nTeclado={3}`r`n" -f [int]$Cfg.MinutosDeYouTube, [int]$Cfg.MinutosSemYouTube, [int][bool]$Cfg.ShortsBloqueados, [int][bool]$Cfg.EvitarBagunca
+    $texto = "YouTube={0}`r`nPausa={1}`r`nSeduc=30`r`nShortsSempre={2}`r`nTeclado={3}`r`nLerPaginas={4}`r`n" -f [int]$Cfg.MinutosDeYouTube, [int]$Cfg.MinutosSemYouTube, [int][bool]$Cfg.ShortsBloqueados, [int][bool]$Cfg.EvitarBagunca, [int](Test-WLLeituraDePaginas $Cfg)
     # Limites da leitura das paginas (o porque de cada um esta no config.psd1)
     foreach ($n in $Script:WL_LimitesDaPagina) { $texto += "$n=$([int]$Cfg[$n])`r`n" }
     return $texto
@@ -164,8 +164,8 @@ function Wait-WLTrocaDoMascote {
 
 # Os arquivos do mascote, compilados juntos. Lista fechada: um .cs que
 # sobrou na pasta (de uma versao antiga) nunca entra no programa.
-$Script:WL_FontesDoMascote = @('Mascote.cs', 'Vigia.cs', 'Vigia.Sites.cs', 'Vigia.Navegador.cs', 'Vigia.Avisos.cs',
-                               'Termos.cs', 'Teclado.cs', 'Cartao.cs', 'Popup.cs', 'Json.cs', 'Pagina.cs', 'Hospede.cs', 'Leitor.cs')
+$Script:WL_FontesDoMascote = @('Mascote.cs', 'Vigia.cs', 'Vigia.Sites.cs', 'Vigia.Navegador.cs', 'Vigia.Avisos.cs', 'Vigia.Pagina.cs',
+                               'Termos.cs', 'Teclado.cs', 'Andar.cs', 'Cartao.cs', 'Popup.cs', 'Campos.cs', 'Pagina.cs', 'Leitor.cs')
 
 function Get-WLFontesDoMascote {
     param([Parameter(Mandatory)][string]$Pasta)
@@ -509,6 +509,7 @@ function Get-WLMascoteResumo {
     $tom = 'ok'
     foreach ($r in (Get-WLRecadosDoMascote)) {
         if ($r.Ultimo) { $texto += "; ultimo aviso mostrado: $($r.Ultimo)" }
+        if ($r.Leitura) { $texto += "; ultima leitura de pagina: $($r.Leitura)" }
         # falha que o mascote contornou sozinho: so informa (nada parou)
         if ($r.Contornados.Count) { $texto += "; $($r.Contornados.Count) falha(s) contornada(s), a ultima: $($r.Contornados[-1])" }
         # falha mais nova que o ultimo aviso mostrado: o pop-up nao esta abrindo
@@ -525,6 +526,7 @@ function Get-WLMascoteResumo {
 # O que o mascote anotou nas contas abertas agora (registros carregados):
 # o ultimo aviso que apareceu e a ultima falha ao abrir um aviso. A data vem
 # no comeco ("aaaa-MM-dd HH:mm:ss"), entao comparar o texto compara a hora.
+# UltimaLeitura: quanto levou a ultima leitura de pagina (sem o endereco).
 # Contornados: as falhas que o mascote contornou sozinho (as 20 ultimas).
 function Get-WLRecadosDoMascote {
     $lista = New-Object System.Collections.Generic.List[object]
@@ -533,8 +535,9 @@ function Get-WLRecadosDoMascote {
         if (-not $p) { continue }
         $ultimo = ([string](Get-WLProp $p 'UltimoAviso')).Trim()
         $erro = ([string](Get-WLProp $p 'ErroDoAviso')).Trim()
+        $leitura = ([string](Get-WLProp $p 'UltimaLeitura')).Trim()
         $contornados = @(Get-WLProp $p 'Contornados' | Where-Object { $_ })
-        if ($ultimo -or $erro -or $contornados.Count) { $lista.Add([pscustomobject]@{ Ultimo = $ultimo; Erro = $erro; Contornados = $contornados }) }
+        if ($ultimo -or $erro -or $leitura -or $contornados.Count) { $lista.Add([pscustomobject]@{ Ultimo = $ultimo; Erro = $erro; Leitura = $leitura; Contornados = $contornados }) }
     }
     return , $lista.ToArray()
 }

@@ -103,21 +103,19 @@ namespace WLFS
         [STAThread]
         private static int Main(string[] args)
         {
-            // Aberto pelo Chrome ou pelo Edge para a extensao do WLFS
-            // (mensagens nativas): so le e responde, sem janela nenhuma
-            if (args.Length > 0 && args[0].StartsWith("chrome-extension://", StringComparison.OrdinalIgnoreCase))
-            {
-                return Hospede.Rodar(Path.GetDirectoryName(Application.ExecutablePath));
-            }
             // /arvore <janela> <arquivo>: o que a acessibilidade mostra da janela
             if (args.Length >= 3 && string.Equals(args[0], "/arvore", StringComparison.OrdinalIgnoreCase))
             {
                 File.WriteAllText(args[2], Leitor.Arvore(new IntPtr(long.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture))), new UTF8Encoding(false));
                 return 0;
             }
-            if (args.Length >= 3 && string.Equals(args[0], "/pontuar", StringComparison.OrdinalIgnoreCase))
+            // /ler <janela> <arquivo> [pasta]: le a aba da frente e decide como
+            // o mascote decidiria (o CI confere em paginas de verdade)
+            if (args.Length >= 3 && string.Equals(args[0], "/ler", StringComparison.OrdinalIgnoreCase))
             {
-                return Hospede.Pontuar(args[1], args[2], args.Length > 3 ? args[3] : Path.GetDirectoryName(Application.ExecutablePath));
+                File.WriteAllText(args[2], Leitor.Relatorio(new IntPtr(long.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture)),
+                    args.Length > 3 ? args[3] : Path.GetDirectoryName(Application.ExecutablePath)), new UTF8Encoding(false));
+                return 0;
             }
             bool normal = true, assumir = false;
             foreach (string a in args)

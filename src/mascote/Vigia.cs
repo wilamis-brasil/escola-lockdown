@@ -145,48 +145,14 @@ namespace WLFS
             // aviso nao esperar o navegador.
             try { Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.Normal; } catch (Exception erroContornado) { Falhas.Contornado("Iniciar", erroContornado); }
             try { Thread.CurrentThread.Priority = ThreadPriority.AboveNormal; } catch (Exception erroContornado) { Falhas.Contornado("Iniciar", erroContornado); }
+            PrepararLeitura();
             Thread t = new Thread(Laco);
             t.IsBackground = true;
             t.SetApartmentState(ApartmentState.MTA);
             t.Start();
             Ouvir();
-            OuvirExtensao();
-            if (teclado) { Teclado.Iniciar(); }
+            Teclado.Iniciar(teclado, lerPaginas);
             Aquecer();
-        }
-
-        // A extensao do WLFS fechou uma aba de jogo (o Mascote.exe que o
-        // navegador abriu deixa o motivo no registro e acorda este aqui):
-        // mostra o aviso. No maximo um a cada 3 segundos.
-        private void OuvirExtensao()
-        {
-            EventWaitHandle sinal;
-            try { sinal = new EventWaitHandle(false, EventResetMode.AutoReset, Hospede.EVENTO); }
-            catch (Exception) { return; }
-            Thread t = new Thread(delegate ()
-            {
-                DateTime ultimo = DateTime.MinValue;
-                while (true)
-                {
-                    try { sinal.WaitOne(); }
-                    catch (Exception) { return; }
-                    if (Math.Abs((DateTime.UtcNow - ultimo).TotalSeconds) < 3) { continue; }
-                    ultimo = DateTime.UtcNow;
-                    string motivo = "";
-                    try
-                    {
-                        using (RegistryKey k = Registry.CurrentUser.OpenSubKey(CHAVE))
-                        {
-                            if (k != null) { motivo = Convert.ToString(k.GetValue("ExtensaoMotivo", "")); }
-                        }
-                    }
-                    catch (Exception erroContornado) { Falhas.Contornado("OuvirExtensao", erroContornado); }
-                    Mostrar(Humor.Nao, TextoPagina(motivo));
-                }
-            });
-            t.IsBackground = true;
-            t.SetApartmentState(ApartmentState.MTA);
-            t.Start();
         }
 
         // Desenha um aviso fora da tela e joga fora: o primeiro aviso de

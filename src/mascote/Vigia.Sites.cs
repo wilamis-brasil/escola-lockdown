@@ -196,6 +196,7 @@ namespace WLFS
                     else if (k == "Seduc" && v >= 5 && v <= MAX_MINUTOS) { minutosSeduc = v; }
                     else if (k == "ShortsSempre") { shortsSempre = (v == 1); }
                     else if (k == "Teclado") { teclado = (v == 1); }
+                    else if (k == "LerPaginas") { lerPaginas = (v == 1); }
                 }
             }
             catch (Exception erroContornado) { Falhas.Contornado("LerConfig", erroContornado); }
@@ -412,6 +413,8 @@ namespace WLFS
                 // (jogosonline.net, unblocked-games.github.io).
                 Termos.Achado site = SiteDeJogo(host, caminho);
                 if (site != null) { FecharSite(host, site, agora); return; }
+                OlharPagina(host, caminho, agora);
+                return;
             }
             AvaliarJogo(host, agora);
         }

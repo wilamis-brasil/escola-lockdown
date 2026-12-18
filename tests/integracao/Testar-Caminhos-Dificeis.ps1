@@ -96,10 +96,9 @@ function New-Pacote {
     Copy-Item -LiteralPath (Join-Path $repo 'src') -Destination $Pasta -Recurse -ErrorAction Stop
     $arq = Join-Path $Pasta 'src\config.psd1'
     $txt = [IO.File]::ReadAllText($arq)
-    # Os casos da pausa dos Shorts precisam dela: no pacote os Shorts ficam sempre bloqueados.
     # A maquina do CI parece gerenciada (MDM do Azure); o auto-reparo (C23) so
     # vale com a lista sem dono na gestao.
-    $todas = [ordered]@{ 'ContasExcluidas = @\(' = ("ContasExcluidas = @('{0}'" -f $env:USERNAME); 'ShortsBloqueados = \$true' = 'ShortsBloqueados = $$false'; 'RespeitarGestao(\s*)= \$true' = 'RespeitarGestao$1= $$false' }
+    $todas = [ordered]@{ 'ContasExcluidas = @\(' = ("ContasExcluidas = @('{0}'" -f $env:USERNAME); 'RespeitarGestao(\s*)= \$true' = 'RespeitarGestao$1= $$false' }
     if ($Trocas) { foreach ($k in $Trocas.Keys) { $todas[$k] = $Trocas[$k] } }
     foreach ($k in $todas.Keys) {
         # troca que ja esta como pedido conta como achada
@@ -155,17 +154,17 @@ function Get-Estado {
     return (Get-Content -LiteralPath $arq -Raw -Encoding UTF8 | ConvertFrom-Json)
 }
 
-# A pausa dos Shorts fica em shorts.json (desde a 2.3.0)
+# A pausa do YouTube fica em pausa-youtube.json
 function Get-Pausa {
-    $arq = Join-Path $raiz 'shorts.json'
-    if (-not (Test-Path -LiteralPath $arq)) { return [pscustomobject]@{ ShortsAte = '' } }
+    $arq = Join-Path $raiz 'pausa-youtube.json'
+    if (-not (Test-Path -LiteralPath $arq)) { return [pscustomobject]@{ Ate = '' } }
     return (Get-Content -LiteralPath $arq -Raw -Encoding UTF8 | ConvertFrom-Json)
 }
 
-function Set-ShortsAte {
+function Set-PausaAte {
     param([string]$Valor)
-    $arq = Join-Path $raiz 'shorts.json'
-    [IO.File]::WriteAllText($arq, (@{ ShortsAte = $Valor } | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
+    $arq = Join-Path $raiz 'pausa-youtube.json'
+    [IO.File]::WriteAllText($arq, (@{ Ate = $Valor } | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
 }
 
 # Espera ate $Segundos por uma condicao
@@ -207,8 +206,8 @@ try {
 
     # ===== C01-C05: config ruim (tabela de decisao e fronteiras). Nada muda.
     $ruins = [ordered]@{
-        'C01 MinutosDeShorts = 241 (acima do maximo)' = [ordered]@{ '(?m)^(\s*MinutosDeShorts\s*=\s*)10' = '${1}241' }
-        'C02 MinutosSemShorts = 4 (abaixo do minimo)' = [ordered]@{ '(?m)^(\s*MinutosSemShorts\s*=\s*)60' = '${1}4' }
+        'C01 MinutosDeYouTube = 241 (acima do maximo)' = [ordered]@{ '(?m)^(\s*MinutosDeYouTube\s*=\s*)10' = '${1}241' }
+        'C02 MinutosSemYouTube = 4 (abaixo do minimo)' = [ordered]@{ '(?m)^(\s*MinutosSemYouTube\s*=\s*)60' = '${1}4' }
         'C03 Mascote = texto em vez de $true'         = [ordered]@{ '(?m)^(\s*Mascote\s*=\s*)\$true' = '${1}''sim''' }
         'C04 config com erro de digitacao'            = [ordered]@{ '(?m)^(\s*Mascote\s*=\s*)\$true' = '${1}$$true +' }
         'C05 ModoAppLocker desconhecido'              = [ordered]@{ "ModoAppLocker = 'Bloquear'" = "ModoAppLocker = 'Travar'" }
@@ -240,8 +239,8 @@ try {
 
     # ===== C07-C10: modos que rodam antes de instalar (tarefas que sobraram)
     $fonte = Join-Path $repo 'src\WLFS.ps1'
-    foreach ($m in @('Aplicar', 'Rede', 'RaioX', 'Shorts')) {
-        $r = Invoke-Passo "C07 $m sem instalacao" { Invoke-Script $fonte $m -Pedido:($m -eq 'Shorts') }
+    foreach ($m in @('Aplicar', 'Rede', 'RaioX', 'Pausa')) {
+        $r = Invoke-Passo "C07 $m sem instalacao" { Invoke-Script $fonte $m -Pedido:($m -eq 'Pausa') }
         Confere 'C07' "$m sem instalacao sai com codigo 0" ($r.Codigo -eq 0) "codigo $($r.Codigo)"
     }
     $r = Invoke-Passo 'C08 LIMPAR-AGORA sem instalacao' { Invoke-Bat (Join-Path $saida 'ruim-1') 'LIMPAR-AGORA.bat' }
@@ -350,26 +349,26 @@ try {
         try {
             $pp = Start-ComoAluno $mascote @('/pausa') 30
             Confere 'C14' 'Mascote.exe /pausa roda como aluno' ($pp.HasExited -and $pp.ExitCode -eq 0) "codigo $($pp.ExitCode)"
-            $chegou = Wait-Ate 90 { (Get-ListaChrome) -contains 'youtube.com/shorts' }
-            Confere 'C14' 'evento do aluno acorda a tarefa Pausa dos Shorts e os Shorts entram na lista' $chegou
+            $chegou = Wait-Ate 90 { (Get-ListaChrome) -contains 'www.youtube.com' }
+            Confere 'C14' 'evento do aluno acorda a tarefa Pausa do YouTube e o YouTube entra na lista' $chegou
             if (-not $chegou) {
                 $ev = @(Get-WinEvent -LogName Application -FilterXPath "*[System[Provider[@Name='WLFS Mascote']]]" -MaxEvents 5 -ErrorAction SilentlyContinue)
                 Write-Host "DIAG    [C14] eventos do mascote no log Application: $($ev.Count)"
-                $info = Get-ScheduledTaskInfo -TaskPath '\WLFS\' -TaskName 'Pausa dos Shorts' -ErrorAction SilentlyContinue
-                if ($info) { Write-Host "DIAG    [C14] Pausa dos Shorts: ultima vez $($info.LastRunTime), resultado $($info.LastTaskResult)" }
+                $info = Get-ScheduledTaskInfo -TaskPath '\WLFS\' -TaskName 'Pausa do YouTube' -ErrorAction SilentlyContinue
+                if ($info) { Write-Host "DIAG    [C14] Pausa do YouTube: ultima vez $($info.LastRunTime), resultado $($info.LastTaskResult)" }
             }
-            Confere 'C14' 'liberacao agendada' (Test-Tarefa 'Liberar os Shorts')
+            Confere 'C14' 'liberacao agendada' (Test-Tarefa 'Fim da pausa do YouTube')
             $lp = Get-ListaChrome
-            Confere 'C14' 'Shorts no fim da lista, sem repetir' ($lp.Count -eq $listaBase.Count + 1 -and $lp[-1] -eq 'youtube.com/shorts') "$($listaBase.Count) -> $($lp.Count)"
+            Confere 'C14' 'YouTube no fim da lista, sem repetir' ($lp.Count -eq $listaBase.Count + 3 -and (@($lp[-3..-1]) -join '|') -eq 'youtube.com|www.youtube.com|m.youtube.com') "$($listaBase.Count) -> $($lp.Count)"
             # Pedir de novo durante a pausa nao duplica nem muda a hora
-            # A lista muda antes do shorts.json ser gravado: espera o arquivo
-            $null = Wait-Ate 30 { [bool][string](Get-Pausa).ShortsAte }
-            $ateAntes = [string](Get-Pausa).ShortsAte
+            # A lista muda antes do pausa-youtube.json ser gravado: espera o arquivo
+            $null = Wait-Ate 30 { [bool][string](Get-Pausa).Ate }
+            $ateAntes = [string](Get-Pausa).Ate
             $null = Start-ComoAluno $mascote @('/pausa') 30
             Start-Sleep -Seconds 20
             $lp2 = Get-ListaChrome
-            Confere 'C14' 'segundo pedido durante a pausa nao duplica' (@($lp2 -eq 'youtube.com/shorts').Count -eq 1)
-            $ateDepois = [string](Get-Pausa).ShortsAte
+            Confere 'C14' 'segundo pedido durante a pausa nao duplica' (@($lp2 -eq 'www.youtube.com').Count -eq 1)
+            $ateDepois = [string](Get-Pausa).Ate
             Confere 'C14' 'segundo pedido nao estica a pausa' ($ateDepois -eq $ateAntes) "$ateAntes -> $ateDepois"
         } catch { Confere 'C14' 'pedido de pausa como aluno' $false $_.Exception.Message }
 
@@ -388,19 +387,19 @@ try {
     }
 
     # ===== C16: relogio mexido (hora da pausa 10 anos na frente) nao vale
-    if ((Get-ListaChrome) -notcontains 'youtube.com/shorts') {
-        $null = Invoke-Passo 'C16 preparar pausa (pedido direto)' { Invoke-Instalado 'Shorts' -Pedido }
+    if ((Get-ListaChrome) -notcontains 'www.youtube.com') {
+        $null = Invoke-Passo 'C16 preparar pausa (pedido direto)' { Invoke-Instalado 'Pausa' -Pedido }
     }
-    Set-ShortsAte ((Get-Date).AddYears(10).ToUniversalTime().ToString('o'))
+    Set-PausaAte ((Get-Date).AddYears(10).ToUniversalTime().ToString('o'))
     $r = Invoke-Passo 'C16 Aplicar com a hora da pausa 10 anos na frente' { Invoke-Instalado 'Aplicar' }
     Confere 'C16' 'Aplicar termina com codigo 0' ($r.Codigo -eq 0) "codigo $($r.Codigo)"
-    Confere 'C16' 'hora absurda tira os Shorts da lista' ((Get-ListaChrome) -notcontains 'youtube.com/shorts')
-    Confere 'C16' 'hora absurda apagada do estado' (-not [string](Get-Pausa).ShortsAte)
+    Confere 'C16' 'hora absurda tira o YouTube da lista' ((Get-ListaChrome) -notcontains 'www.youtube.com')
+    Confere 'C16' 'hora absurda apagada do estado' (-not [string](Get-Pausa).Ate)
     Confere-Igual 'C16' 'lista do Chrome volta igual a de antes' ($listaBase -join '|') ((Get-ListaChrome) -join '|')
-    Set-ShortsAte 'amanha cedo'
-    $r = Invoke-Passo 'C17 Shorts com hora ilegivel no estado' { Invoke-Instalado 'Shorts' }
-    Confere 'C17' 'hora ilegivel: codigo 0 e lista sem Shorts' ($r.Codigo -eq 0 -and (Get-ListaChrome) -notcontains 'youtube.com/shorts') "codigo $($r.Codigo)"
-    $null = Get-ScheduledTask -TaskPath '\WLFS\' -TaskName 'Liberar os Shorts' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
+    Set-PausaAte 'amanha cedo'
+    $r = Invoke-Passo 'C17 pausa com hora ilegivel no estado' { Invoke-Instalado 'Pausa' }
+    Confere 'C17' 'hora ilegivel: codigo 0 e lista sem o YouTube' ($r.Codigo -eq 0 -and (Get-ListaChrome) -notcontains 'www.youtube.com') "codigo $($r.Codigo)"
+    $null = Get-ScheduledTask -TaskPath '\WLFS\' -TaskName 'Fim da pausa do YouTube' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
 
     # ===== C18-C20: concorrencia (a trava execucao.lock)
     $arqTrava = Join-Path $raiz 'execucao.lock'
@@ -408,16 +407,16 @@ try {
     try {
         $r = Invoke-Passo 'C18 Aplicar com outra execucao em andamento' { Invoke-Instalado 'Aplicar' }
         Confere 'C18' 'Aplicar ocupado sai com codigo 0 sem esperar' ($r.Codigo -eq 0) "codigo $($r.Codigo)"
-        $argsShorts = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ('"{0}"' -f (Join-Path $raiz 'WLFS.ps1')), '-Modo', 'Shorts', '-Pedido')
-        $ps = Start-Process -FilePath $psExe -ArgumentList $argsShorts -PassThru -WindowStyle Hidden
+        $argsPausa = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ('"{0}"' -f (Join-Path $raiz 'WLFS.ps1')), '-Modo', 'Pausa', '-Pedido')
+        $ps = Start-Process -FilePath $psExe -ArgumentList $argsPausa -PassThru -WindowStyle Hidden
         $null = $ps.Handle
-        # O pedido do mascote tem trava propria (shorts.lock): nao espera a Aplicar
+        # O pedido do mascote tem trava propria (pausa.lock): nao espera a Aplicar
         $null = $ps.WaitForExit(90000)
         Confere 'C19' 'pedido de pausa nao espera a outra execucao (trava propria)' $ps.HasExited
     } finally { $trava.Dispose() }
     $null = $ps.WaitForExit(120000)
     Confere 'C19' 'depois que a trava sai, o pedido termina com codigo 0' ($ps.HasExited -and $ps.ExitCode -eq 0) "codigo $(if ($ps.HasExited) { $ps.ExitCode })"
-    Confere 'C19' 'e a pausa vale' ((Get-ListaChrome) -contains 'youtube.com/shorts')
+    Confere 'C19' 'e a pausa vale' ((Get-ListaChrome) -contains 'www.youtube.com')
     $argsAplicar = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ('"{0}"' -f (Join-Path $raiz 'WLFS.ps1')), '-Modo', 'Aplicar')
     $a1 = Start-Process -FilePath $psExe -ArgumentList $argsAplicar -PassThru -WindowStyle Hidden
     $a2 = Start-Process -FilePath $psExe -ArgumentList $argsAplicar -PassThru -WindowStyle Hidden
@@ -427,8 +426,8 @@ try {
     $lc = Get-ListaChrome
     Confere 'C20' 'lista do Chrome sem item repetido' ($lc.Count -eq @($lc | Select-Object -Unique).Count)
     # Fim da pausa para o resto do teste
-    Set-ShortsAte ((Get-Date).AddMinutes(-1).ToUniversalTime().ToString('o'))
-    $null = Invoke-Passo 'C20 fim da pausa' { Invoke-Instalado 'Shorts' }
+    Set-PausaAte ((Get-Date).AddMinutes(-1).ToUniversalTime().ToString('o'))
+    $null = Invoke-Passo 'C20 fim da pausa' { Invoke-Instalado 'Pausa' }
 
     # ===== C21: estado.json estragado (as duas copias)
     $arqEstado = Join-Path $raiz 'estado.json'
@@ -455,12 +454,12 @@ try {
     Confere 'C22' 'a mensagem diz que o backup esta ilegivel' ($r.Texto -match 'ilegive')
     Confere 'C22' 'o backup estragado nao foi sobrescrito' ((Get-Content -LiteralPath $arqCofre -Raw) -match 'estragado')
     Confere-Igual 'C22' 'backup estragado nao muda as politicas' $fotoAntes (Get-Politicas)
-    $r = Invoke-Passo 'C22 Shorts com o backup estragado' { Invoke-Instalado 'Shorts' -Pedido }
+    $r = Invoke-Passo 'C22 pausa com o backup estragado' { Invoke-Instalado 'Pausa' -Pedido }
     Confere 'C22' 'pedido de pausa com backup estragado termina com codigo 2' ($r.Codigo -eq 2) "codigo $($r.Codigo)"
     Copy-Item -LiteralPath (Join-Path $saida 'cofre.bak') -Destination $arqCofre -Force
     if (Test-Path -LiteralPath (Join-Path $saida 'cofre.anterior.bak')) { Copy-Item -LiteralPath (Join-Path $saida 'cofre.anterior.bak') -Destination "$arqCofre.anterior" -Force }
-    Set-ShortsAte ''
-    $null = Get-ScheduledTask -TaskPath '\WLFS\' -TaskName 'Liberar os Shorts' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
+    Set-PausaAte ''
+    $null = Get-ScheduledTask -TaskPath '\WLFS\' -TaskName 'Fim da pausa do YouTube' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
     $r = Invoke-Passo 'C22 Aplicar com o backup de volta' { Invoke-Instalado 'Aplicar' }
     Confere 'C22' 'com o backup de volta, Aplicar termina com codigo 0' ($r.Codigo -eq 0) "codigo $($r.Codigo)"
 
@@ -477,10 +476,10 @@ try {
     $r = Invoke-Passo 'C24 INSTALAR com o mascote desligado' { Invoke-Bat $pacote 'INSTALAR.bat' }
     Confere 'C24' 'codigo 0' ($r.Codigo -eq 0) "codigo $($r.Codigo)"
     Confere 'C24' 'programa do mascote removido' (-not (Test-Path -LiteralPath $pfEl))
-    Confere 'C24' 'tarefas do mascote removidas' (-not (Test-Tarefa 'Mascote do PROATI') -and -not (Test-Tarefa 'Pausa dos Shorts'))
+    Confere 'C24' 'tarefas do mascote removidas' (-not (Test-Tarefa 'Mascote do PROATI') -and -not (Test-Tarefa 'Pausa do YouTube'))
     New-Pacote $pacote ([ordered]@{ "ModoAppLocker = '\w+'" = "ModoAppLocker = 'Bloquear'" })
     $r = Invoke-Passo 'C24 INSTALAR com o mascote ligado de novo' { Invoke-Bat $pacote 'INSTALAR.bat' }
-    Confere 'C24' 'mascote volta' ($r.Codigo -eq 0 -and (Test-Path -LiteralPath (Join-Path $pfEl 'Mascote.exe')) -and (Test-Tarefa 'Pausa dos Shorts')) "codigo $($r.Codigo)"
+    Confere 'C24' 'mascote volta' ($r.Codigo -eq 0 -and (Test-Path -LiteralPath (Join-Path $pfEl 'Mascote.exe')) -and (Test-Tarefa 'Pausa do YouTube')) "codigo $($r.Codigo)"
 
     # ===== C27: brechas fechadas (FecharBrechas): AppLocker, proxy, modo de seguranca
     $sistema = [Environment]::GetFolderPath('System')

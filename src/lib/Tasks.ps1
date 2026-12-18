@@ -11,8 +11,8 @@ $Script:WL_Tarefa = @{
     Rede          = 'Conferir DNS'
     RaioX         = 'Raio-X de memoria'
     Mascote       = 'Mascote do PROATI'
-    PausaShorts   = 'Pausa dos Shorts'
-    LiberarShorts = 'Liberar os Shorts'
+    PausaYouTube  = 'Pausa do YouTube'
+    FimDaPausa    = 'Fim da pausa do YouTube'
     Perfis        = 'Perfis ao ligar'
     AppLockerMdm  = 'AppLocker pelo MDM'
 }
@@ -181,7 +181,7 @@ function Get-WLTarefasEsperadas {
     param([hashtable]$Cfg)
     $nomes = @($Script:WL_Tarefa.Aplicar, $Script:WL_Tarefa.Manutencao)
     if (Test-WLGerenteLigado $Cfg) { $nomes += $Script:WL_Tarefa.Gerente }
-    if ($Cfg.Mascote) { $nomes += @($Script:WL_Tarefa.Mascote, $Script:WL_Tarefa.PausaShorts) }
+    if ($Cfg.Mascote) { $nomes += @($Script:WL_Tarefa.Mascote, $Script:WL_Tarefa.PausaYouTube) }
     $nomes += $Script:WL_Tarefa.Perfis
     return , $nomes
 }
@@ -234,12 +234,12 @@ function Register-WLTasks {
     }
     if ($Mascote) {
         # O Mascote.exe (conta do aluno) so grava um evento no log Aplicativo
-        # quando os Shorts passam do limite; esta tarefa (SISTEMA) acorda com
-        # o evento e poe a pausa na lista do Chrome e do Edge.
-        $consultaShorts = "<QueryList><Query Id=`"0`" Path=`"Application`"><Select Path=`"Application`">*[System[Provider[@Name='$($Script:WL_MascoteFonte)'] and (EventID=$($Script:WL_MascoteEvento))]]</Select></Query></QueryList>"
-        $tarefas += @{ Nome = $Script:WL_Tarefa.PausaShorts; Xml = (New-WLTaskXml 'Quando o mascote avisa que os Shorts passaram do limite, bloqueia youtube.com/shorts no Chrome e no Edge por um tempo. O YouTube normal continua liberado.' (Get-WLGatilhoEventoXml $consultaShorts) 'Shorts -Pedido' 'PT10M' 7) }
+        # depois de uma hora seguida no YouTube; esta tarefa (SISTEMA) acorda
+        # com o evento e poe a pausa na lista do Chrome e do Edge.
+        $consultaPausa = "<QueryList><Query Id=`"0`" Path=`"Application`"><Select Path=`"Application`">*[System[Provider[@Name='$($Script:WL_MascoteFonte)'] and (EventID=$($Script:WL_MascoteEvento))]]</Select></Query></QueryList>"
+        $tarefas += @{ Nome = $Script:WL_Tarefa.PausaYouTube; Xml = (New-WLTaskXml 'Quando o mascote avisa que o aluno ficou uma hora seguida no YouTube, bloqueia o YouTube no Chrome e no Edge por alguns minutos.' (Get-WLGatilhoEventoXml $consultaPausa) 'Pausa -Pedido' 'PT10M' 7) }
         # Abre o pop-up do mascote na conta de quem entrar (sem administrador)
-        $tarefas += @{ Nome = $Script:WL_Tarefa.Mascote; Xml = (New-WLTaskXmlAbrirDepois $Script:WL_MascoteExe '' 0 '' 'Mascote do PROATI: fecha a aba de pesquisa ou site de jogo e mostra um pop-up no canto da tela, depois de 30 minutos no site da Seduc e quando os Shorts passam do limite. Se for fechado, volta em ate 1 minuto.' -RepetirMinutos 1 -Prioridade 5) }
+        $tarefas += @{ Nome = $Script:WL_Tarefa.Mascote; Xml = (New-WLTaskXmlAbrirDepois $Script:WL_MascoteExe '' 0 '' 'Mascote do PROATI: fecha a aba de pesquisa ou site de jogo e mostra um pop-up no canto da tela, depois de 30 minutos no site da Seduc e depois de uma hora seguida no YouTube. Se for fechado, volta em ate 1 minuto.' -RepetirMinutos 1 -Prioridade 5) }
     }
     if ($Gerente) {
         # Se o gerente cair, o Agendador tenta de novo 3 vezes, de 5 em 5 minutos
@@ -260,6 +260,8 @@ function Register-WLTasks {
     # Versoes antigas tinham uma tarefa que trocava o DNS ao conectar numa
     # rede. O WLFS nao mexe mais em DNS: ela sai.
     Remove-WLTarefa $Script:WL_Tarefa.Rede 'o WLFS nao mexe mais em DNS'
+    # Ate a 3.4 a pausa era so dos Shorts, com tarefas de outro nome
+    foreach ($nome in @('Pausa dos Shorts', 'Liberar os Shorts')) { Remove-WLTarefa $nome 'a pausa agora e do YouTube' }
     if ($Mascote) {
         # Quem ja esta logado ganha o mascote agora, sem esperar a proxima entrada
         # (cada conta aberta conta: a tarefa abre o mascote em toda sessao, e
@@ -268,7 +270,7 @@ function Register-WLTasks {
             Start-WLTarefa $Script:WL_Tarefa.Mascote
         }
     } else {
-        foreach ($nome in @($Script:WL_Tarefa.Mascote, $Script:WL_Tarefa.PausaShorts, $Script:WL_Tarefa.LiberarShorts)) {
+        foreach ($nome in @($Script:WL_Tarefa.Mascote, $Script:WL_Tarefa.PausaYouTube, $Script:WL_Tarefa.FimDaPausa)) {
             Remove-WLTarefa $nome 'Mascote desligado'
         }
     }

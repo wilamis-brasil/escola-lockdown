@@ -68,7 +68,7 @@ A página em si vem da extensão do WLFS (`src\extensao`). A instalação monta 
 
 Quando o programa ou as listas mudam na pasta, o mascote aberto abre o novo e sai; o novo espera a trava da conta. Assim a atualização não deixa a conta sem mascote.
 
-O programa não muda regra nenhuma. Depois de 10 minutos seguidos de Shorts ele fecha o navegador da própria sessão, apaga as abas salvas e grava o evento 1001 no log Aplicativo; a tarefa `Pausa dos Shorts`, do SISTEMA, acorda com o evento e põe `youtube.com/shorts` na lista de bloqueio. `Liberar os Shorts` tira na hora marcada.
+O programa não muda regra nenhuma. Depois de uma hora seguida no YouTube ele fecha a aba e grava o evento 1001 no log Aplicativo; a tarefa `Pausa do YouTube`, do SISTEMA, acorda com o evento e põe `youtube.com`, `www.youtube.com` e `m.youtube.com` no fim da lista de bloqueio (os dois últimos vencem o `youtube.com` dos permitidos por serem mais específicos). `Fim da pausa do YouTube` tira na hora marcada. Os Shorts sempre bloqueados ficam na lista fixa (`youtube.com/shorts`).
 
 Na limpeza com a conta aberta, o SISTEMA grava `limpeza-<SID>.txt` na pasta do mascote (`aviso`, depois `limpando`) e o mascote mostra o pop-up. O SISTEMA espera 2 minutos, zera o navegador, e limpa o resto em modo de fundo, deixando o que é de hoje.
 

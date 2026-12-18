@@ -111,7 +111,7 @@ Describe 'Versao 2.9.0: busca, Edge, bagunca e atalhos' {
         Mock Set-WLManagedList { }
         Mock Set-WLBuscaPadrao { }
         Mock Undo-WLManagedValue { }
-        $Script:WL_ShortsAtivo = $false
+        $Script:WL_PausaAtiva = $false
         $l = [pscustomobject]@{ Bloqueados = @('a.com'); Permitidos = @() }
         Set-WLBrowserPolicies $Script:Cfg29 @{} $l
         $Script:Valores["$($Script:WL_ChaveEdge)|BrowserSignin"] | Should -Be 0

@@ -25,7 +25,7 @@ Describe 'Mascote' {
         $Script:WL_NavegadoresDoMascote = $Script:NavOriginal
     }
     BeforeEach {
-        $Script:WL_Simular = $false; $Script:WL_Erros = 0; $Script:WL_ShortsAtivo = $false
+        $Script:WL_Simular = $false; $Script:WL_Erros = 0; $Script:WL_PausaAtiva = $false
         # A lista "do navegador" fica no HKCU de teste
         $Script:HKLM = $Script:HKCU
         $Script:WL_NavegadoresDoMascote = @($Script:ChaveNav)
@@ -37,14 +37,14 @@ Describe 'Mascote' {
     }
     AfterEach { $Script:HKLM = $Script:HKLMOriginal }
 
-    It 'config: mascote ligado de fabrica, 10 minutos de Shorts, 1 hora de pausa e limpeza de 5 em 5 dias' {
+    It 'config: mascote ligado de fabrica, 1 hora de YouTube, 10 minutos de pausa e limpeza de 5 em 5 dias' {
         $Script:CfgM.Mascote | Should -BeTrue
         $Script:CfgM.DiasEntreLimpezas | Should -Be 5
         $Script:CfgM.RemoverAppsDaConta | Should -BeTrue
-        $Script:CfgM.MinutosDeShorts | Should -Be 10
-        $Script:CfgM.MinutosSemShorts | Should -Be 60
-        { ConvertTo-WLConfig @{ MinutosSemShorts = 1 } } | Should -Throw
-        { ConvertTo-WLConfig @{ MinutosDeShorts = 0 } } | Should -Not -Throw
+        $Script:CfgM.MinutosDeYouTube | Should -Be 60
+        $Script:CfgM.MinutosSemYouTube | Should -Be 10
+        { ConvertTo-WLConfig @{ MinutosSemYouTube = 0 } } | Should -Throw
+        { ConvertTo-WLConfig @{ MinutosDeYouTube = 0 } } | Should -Not -Throw
     }
     It 'config antigo com ExtensaoMascote vira aviso, nao erro' {
         $Script:WL_Avisos = 0
@@ -58,44 +58,45 @@ Describe 'Mascote' {
         # Se as duas estiverem no arquivo, vale a nova
         (ConvertTo-WLConfig @{ BloquearAnonima = $false; NavegadorSoConvidado = $true }).NavegadorSoConvidado | Should -BeTrue
     }
-    It 'conta de aluno com a leitura das paginas: perfil que se apaga, sem convidado e sem anonima' {
+    It 'conta de aluno que veio da 3.4 (perfil que se apaga e anonima fechada): volta ao convidado e a anonima e solta' {
         $navReais = $Script:WL_Navegadores
         $Script:WL_Navegadores = @(
-            @{ Nome = 'Chrome'; Chave = "$($Script:ChaveTeste)\Chrome"; NovoPerfil = 'BrowserAddPersonEnabled'; Anonima = 'IncognitoModeAvailability' }
-            @{ Nome = 'Edge';   Chave = "$($Script:ChaveTeste)\Edge";   NovoPerfil = 'BrowserAddProfileEnabled'; Anonima = 'InPrivateModeAvailability' }
+            @{ Nome = 'Chrome'; Chave = "$($Script:ChaveTeste)\Chrome"; NovoPerfil = 'BrowserAddPersonEnabled' }
+            @{ Nome = 'Edge';   Chave = "$($Script:ChaveTeste)\Edge";   NovoPerfil = 'BrowserAddProfileEnabled' }
         )
+        $anonimas = @{ Chrome = 'IncognitoModeAvailability'; Edge = 'InPrivateModeAvailability' }
         try {
             $cofre = @{}
-            # Antes (3.2): so convidado
-            Set-WLNavegadorConvidado $Script:HKCU (ConvertTo-WLConfig @{ LerPaginas = $false }) $cofre
-            Set-WLNavegadorConvidado $Script:HKCU (ConvertTo-WLConfig @{ LerPaginas = $true }) $cofre
+            # Como a 3.4 deixou: convidado desligado e anonima fechada
+            Start-WLManagedRun $cofre
             foreach ($n in $Script:WL_Navegadores) {
-                (Get-WLRegValue $Script:HKCU $n.Chave 'ForceEphemeralProfiles').Dados | Should -Be 1 -Because $n.Nome
-                (Get-WLRegValue $Script:HKCU $n.Chave 'BrowserGuestModeEnabled').Dados | Should -Be 0 -Because $n.Nome
-                (Get-WLRegValue $Script:HKCU $n.Chave 'BrowserGuestModeEnforced').Existia | Should -BeFalse -Because $n.Nome
-                (Get-WLRegValue $Script:HKCU $n.Chave $n.Anonima).Dados | Should -Be 1 -Because $n.Nome
-                (Get-WLRegValue $Script:HKCU $n.Chave $n.NovoPerfil).Dados | Should -Be 0 -Because $n.Nome
+                Set-WLManagedValue $Script:HKCU $n.Chave 'BrowserGuestModeEnabled' 'DWord' 0 $cofre
+                Set-WLManagedValue $Script:HKCU $n.Chave $anonimas[$n.Nome] 'DWord' 1 $cofre
+            }
+            Complete-WLManagedRun $Script:HKCU $cofre
+            # A versao nova roda por cima
+            Start-WLManagedRun $cofre
+            Set-WLNavegadorConvidado $Script:HKCU (ConvertTo-WLConfig @{}) $cofre
+            Complete-WLManagedRun $Script:HKCU $cofre
+            foreach ($n in $Script:WL_Navegadores) {
+                foreach ($v in @('BrowserGuestModeEnabled', 'BrowserGuestModeEnforced', 'ForceEphemeralProfiles')) {
+                    (Get-WLRegValue $Script:HKCU $n.Chave $v).Dados | Should -Be 1 -Because "$($n.Nome) $v"
+                }
+                (Get-WLRegValue $Script:HKCU $n.Chave $anonimas[$n.Nome]).Existia | Should -BeFalse -Because $n.Nome
             }
             Restore-WLManagedBackup $Script:HKCU $cofre
-            foreach ($n in $Script:WL_Navegadores) {
-                foreach ($v in @('BrowserGuestModeEnabled', 'ForceEphemeralProfiles', $n.Anonima)) {
-                    (Get-WLRegValue $Script:HKCU $n.Chave $v).Existia | Should -BeFalse -Because "$($n.Nome) $v"
-                }
-            }
-            # Mascote desligado: sem leitura, volta o convidado
-            (Test-WLLeituraDePaginas (ConvertTo-WLConfig @{ Mascote = $false; LerPaginas = $true })) | Should -BeFalse
         } finally { $Script:WL_Navegadores = $navReais }
     }
     It 'conta de aluno: Chrome e Edge so como convidado, sem perfil novo' {
         # Chaves de teste no lugar das reais (HKCU\Software\Policies e so leitura)
         $navReais = $Script:WL_Navegadores
         $Script:WL_Navegadores = @(
-            @{ Nome = 'Chrome'; Chave = "$($Script:ChaveTeste)\Chrome"; NovoPerfil = 'BrowserAddPersonEnabled'; Anonima = 'IncognitoModeAvailability' }
-            @{ Nome = 'Edge';   Chave = "$($Script:ChaveTeste)\Edge";   NovoPerfil = 'BrowserAddProfileEnabled'; Anonima = 'InPrivateModeAvailability' }
+            @{ Nome = 'Chrome'; Chave = "$($Script:ChaveTeste)\Chrome"; NovoPerfil = 'BrowserAddPersonEnabled' }
+            @{ Nome = 'Edge';   Chave = "$($Script:ChaveTeste)\Edge";   NovoPerfil = 'BrowserAddProfileEnabled' }
         )
         try {
             $cofre = @{}
-            Set-WLNavegadorConvidado $Script:HKCU (ConvertTo-WLConfig @{ LerPaginas = $false }) $cofre
+            Set-WLNavegadorConvidado $Script:HKCU (ConvertTo-WLConfig @{}) $cofre
             foreach ($n in $Script:WL_Navegadores) {
                 foreach ($v in @('BrowserGuestModeEnabled', 'BrowserGuestModeEnforced', 'ForceEphemeralProfiles')) {
                     (Get-WLRegValue $Script:HKCU $n.Chave $v).Dados | Should -Be 1 -Because "$($n.Nome) $v"
@@ -118,7 +119,7 @@ Describe 'Mascote' {
         Mock Set-WLManagedList { }
         Mock Set-WLBuscaPadrao { }
         Mock Undo-WLManagedValue { }
-        $Script:WL_ShortsAtivo = $false
+        $Script:WL_PausaAtiva = $false
         $l = [pscustomobject]@{ Bloqueados = @('a.com'); Permitidos = @() }
         $Script:HKLM = $Script:HKLMOriginal
         Set-WLBrowserPolicies $Script:CfgM @{} $l
@@ -174,72 +175,76 @@ Describe 'Mascote' {
         $nav = Get-WLBloqueadosDoNavegador $l
         $nav | Should -Contain 'poki.com'
         $nav | Should -Not -Contain $Script:WL_ShortsUrl
+        # Shorts sempre bloqueados entram na lista fixa (ShortsBloqueados)
+        $comShorts = Get-WLBloqueadosDoNavegador $l (ConvertTo-WLConfig @{ ShortsBloqueados = $true })
+        $comShorts | Should -Contain $Script:WL_ShortsUrl
     }
-    It 'pedido do mascote: poe os Shorts no fim da lista e marca a hora' {
+    It 'pedido do mascote: poe o YouTube no fim da lista e marca a hora' {
         Set-WLRegValue $Script:HKCU $Script:ListaNav '1' 'String' 'a.com' $null
         Set-WLRegValue $Script:HKCU $Script:ListaNav '2' 'String' 'b.com' $null
         $cofre = @{ $Script:IdNav = @{ Existia = $false; Valores = @{}; Aplicada = $true } }
-        $estado = @{ ShortsAte = (Get-Date).AddMinutes(60).ToUniversalTime().ToString('o') }
-        Sync-WLPausaShorts $Script:CfgM $estado $cofre @('a.com', 'b.com')
-        $Script:WL_ShortsAtivo | Should -BeTrue
-        (Get-WLRegValue $Script:HKCU $Script:ListaNav '3').Dados | Should -Be 'youtube.com/shorts'
+        $estado = @{ Ate = (Get-Date).AddMinutes(5).ToUniversalTime().ToString('o') }
+        Sync-WLPausaDoYouTube $Script:CfgM $estado $cofre @('a.com', 'b.com')
+        $Script:WL_PausaAtiva | Should -BeTrue
+        @('3', '4', '5' | ForEach-Object { (Get-WLRegValue $Script:HKCU $Script:ListaNav $_).Dados }) -join '|' | Should -Be 'youtube.com|www.youtube.com|m.youtube.com'
         # Repetir nao duplica
-        Sync-WLPausaShorts $Script:CfgM $estado $cofre @('a.com', 'b.com')
-        (Get-WLRegValueNames $Script:HKCU $Script:ListaNav).Count | Should -Be 3
+        Sync-WLPausaDoYouTube $Script:CfgM $estado $cofre @('a.com', 'b.com')
+        (Get-WLRegValueNames $Script:HKCU $Script:ListaNav).Count | Should -Be 5
     }
-    It 'fim da pausa: tira os Shorts e a lista fica sem buraco' {
+    It 'fim da pausa: tira o YouTube e a lista fica sem buraco' {
         Set-WLRegValue $Script:HKCU $Script:ListaNav '1' 'String' 'a.com' $null
-        Set-WLRegValue $Script:HKCU $Script:ListaNav '2' 'String' 'youtube.com/shorts' $null
+        Set-WLRegValue $Script:HKCU $Script:ListaNav '2' 'String' 'www.youtube.com' $null
         Set-WLRegValue $Script:HKCU $Script:ListaNav '3' 'String' 'b.com' $null
+        Set-WLRegValue $Script:HKCU $Script:ListaNav '4' 'String' 'm.youtube.com' $null
         $cofre = @{ $Script:IdNav = @{ Existia = $false; Valores = @{}; Aplicada = $true } }
-        $estado = @{ ShortsAte = (Get-Date).AddMinutes(-1).ToUniversalTime().ToString('o') }
-        Sync-WLPausaShorts $Script:CfgM $estado $cofre @('a.com', 'b.com')
-        $Script:WL_ShortsAtivo | Should -BeFalse
-        $estado['ShortsAte'] | Should -BeNullOrEmpty
+        $estado = @{ Ate = (Get-Date).AddMinutes(-1).ToUniversalTime().ToString('o') }
+        Sync-WLPausaDoYouTube $Script:CfgM $estado $cofre @('a.com', 'b.com')
+        $Script:WL_PausaAtiva | Should -BeFalse
+        $estado['Ate'] | Should -BeNullOrEmpty
         $nomes = Get-WLRegValueNames $Script:HKCU $Script:ListaNav
         ($nomes | Sort-Object) -join ',' | Should -Be '1,2'
         (Get-WLRegValue $Script:HKCU $Script:ListaNav '2').Dados | Should -Be 'b.com'
     }
     It 'lista cedida para a gestao ou que nao e nossa: nao mexe' {
         Set-WLRegValue $Script:HKCU $Script:ListaNav '1' 'String' 'dagestao.com' $null
-        $estado = @{ ShortsAte = (Get-Date).AddMinutes(60).ToUniversalTime().ToString('o') }
-        Sync-WLPausaShorts $Script:CfgM $estado @{} @()
+        $estado = @{ Ate = (Get-Date).AddMinutes(5).ToUniversalTime().ToString('o') }
+        Sync-WLPausaDoYouTube $Script:CfgM $estado @{} @()
         (Get-WLRegValueNames $Script:HKCU $Script:ListaNav).Count | Should -Be 1
         $cedida = @{ $Script:IdNav = @{ Existia = $true; Valores = @{}; Aplicada = $true }; '__cedidos' = @($Script:IdNav) }
-        Sync-WLPausaShorts $Script:CfgM $estado $cedida @()
+        Sync-WLPausaDoYouTube $Script:CfgM $estado $cedida @()
         (Get-WLRegValueNames $Script:HKCU $Script:ListaNav).Count | Should -Be 1
     }
     It 'hora absurda (relogio mexido) nao vale como pausa' {
-        $estado = @{ ShortsAte = (Get-Date).AddDays(3).ToUniversalTime().ToString('o') }
-        Test-WLPausaShortsAtiva $Script:CfgM $estado | Should -BeFalse
-        $sem = ConvertTo-WLConfig @{ MinutosDeShorts = 0 }
-        Test-WLPausaShortsAtiva $sem @{ ShortsAte = (Get-Date).AddMinutes(30).ToUniversalTime().ToString('o') } | Should -BeFalse
+        $estado = @{ Ate = (Get-Date).AddDays(3).ToUniversalTime().ToString('o') }
+        Test-WLPausaAtiva $Script:CfgM $estado | Should -BeFalse
+        $sem = ConvertTo-WLConfig @{ MinutosDeYouTube = 0 }
+        Test-WLPausaAtiva $sem @{ Ate = (Get-Date).AddMinutes(5).ToUniversalTime().ToString('o') } | Should -BeFalse
     }
-    It 'a lista do navegador ganha os Shorts quando a pausa vale' {
+    It 'a lista do navegador ganha o YouTube quando a pausa vale' {
         Mock Set-WLManagedList { if ($Chave -like '*URLBlocklist') { $Script:Bloq = $Valores } }
         Mock Set-WLManagedValue { }
         Mock Set-WLBuscaPadrao { }
         Mock Undo-WLManagedValue { }
         $Script:Bloq = $null
-        $Script:WL_ShortsAtivo = $true
+        $Script:WL_PausaAtiva = $true
         $l = [pscustomobject]@{ Bloqueados = @('a.com'); Permitidos = @() }
         $Script:HKLM = $Script:HKLMOriginal
         Set-WLBrowserPolicies $Script:CfgM @{} $l
-        $Script:Bloq -join '|' | Should -Be 'a.com|youtube.com/shorts'
+        $Script:Bloq -join '|' | Should -Be 'a.com|youtube.com|www.youtube.com|m.youtube.com'
     }
-    It 'tarefas: pausa dos Shorts acorda com o evento do mascote e o pop-up abre na conta do aluno' {
+    It 'tarefas: pausa do YouTube acorda com o evento do mascote e o pop-up abre na conta do aluno' {
         $Script:Xmls = @{}
         Mock Register-ScheduledTask { $Script:Xmls[$TaskName] = $Xml }
         Mock Get-ScheduledTask { }
         Mock Start-ScheduledTask { }
         Mock Stop-ScheduledTask { }
         Register-WLTasks -Mascote
-        $Script:Xmls.Keys | Should -Contain 'Pausa dos Shorts'
+        $Script:Xmls.Keys | Should -Contain 'Pausa do YouTube'
         $Script:Xmls.Keys | Should -Contain 'Mascote do PROATI'
-        [xml]$p = $Script:Xmls['Pausa dos Shorts']
+        [xml]$p = $Script:Xmls['Pausa do YouTube']
         $p.Task.Triggers.EventTrigger.Subscription | Should -Match "WLFS Mascote"
         $p.Task.Triggers.EventTrigger.Subscription | Should -Match 'EventID=1001'
-        $p.Task.Actions.Exec.Arguments | Should -Match '-Modo Shorts -Pedido$'
+        $p.Task.Actions.Exec.Arguments | Should -Match '-Modo Pausa -Pedido$'
         $p.Task.Principals.Principal.UserId | Should -Be 'S-1-5-18'
         [xml]$m = $Script:Xmls['Mascote do PROATI']
         $m.Task.Principals.Principal.GroupId | Should -Be 'S-1-5-32-545'
@@ -447,17 +452,17 @@ Describe 'Mascote' {
         }
     }
     It 'config, fronteiras: <Nome> = <Valor>' -ForEach @(
-        @{ Nome = 'MinutosDeShorts'; Valor = -1; Aceita = $false }
-        @{ Nome = 'MinutosDeShorts'; Valor = 0; Aceita = $true }
-        @{ Nome = 'MinutosDeShorts'; Valor = 1; Aceita = $true }
-        @{ Nome = 'MinutosDeShorts'; Valor = 240; Aceita = $true }
-        @{ Nome = 'MinutosDeShorts'; Valor = 241; Aceita = $false }
-        @{ Nome = 'MinutosDeShorts'; Valor = 'vinte'; Aceita = $false }
-        @{ Nome = 'MinutosSemShorts'; Valor = 4; Aceita = $false }
-        @{ Nome = 'MinutosSemShorts'; Valor = 5; Aceita = $true }
-        @{ Nome = 'MinutosSemShorts'; Valor = 480; Aceita = $true }
-        @{ Nome = 'MinutosSemShorts'; Valor = 481; Aceita = $false }
-        @{ Nome = 'MinutosSemShorts'; Valor = 60.5; Aceita = $false }
+        @{ Nome = 'MinutosDeYouTube'; Valor = -1; Aceita = $false }
+        @{ Nome = 'MinutosDeYouTube'; Valor = 0; Aceita = $true }
+        @{ Nome = 'MinutosDeYouTube'; Valor = 1; Aceita = $true }
+        @{ Nome = 'MinutosDeYouTube'; Valor = 240; Aceita = $true }
+        @{ Nome = 'MinutosDeYouTube'; Valor = 241; Aceita = $false }
+        @{ Nome = 'MinutosDeYouTube'; Valor = 'vinte'; Aceita = $false }
+        @{ Nome = 'MinutosSemYouTube'; Valor = 4; Aceita = $false }
+        @{ Nome = 'MinutosSemYouTube'; Valor = 5; Aceita = $true }
+        @{ Nome = 'MinutosSemYouTube'; Valor = 480; Aceita = $true }
+        @{ Nome = 'MinutosSemYouTube'; Valor = 481; Aceita = $false }
+        @{ Nome = 'MinutosSemYouTube'; Valor = 60.5; Aceita = $false }
         @{ Nome = 'Mascote'; Valor = 'sim'; Aceita = $false }
     ) {
         if ($Aceita) { { ConvertTo-WLConfig @{ $Nome = $Valor } } | Should -Not -Throw }
@@ -468,114 +473,114 @@ Describe 'Mascote' {
         @{ Caso = 'texto vazio'; Ate = ''; Vale = $false }
         @{ Caso = 'texto lixo'; Ate = 'amanha cedo'; Vale = $false }
         @{ Caso = 'ja passou 1 minuto'; Ate = -1; Vale = $false }
-        @{ Caso = 'faltam 30 minutos'; Ate = 30; Vale = $true }
-        @{ Caso = 'no limite (pausa + 5 menos 1 minuto)'; Ate = 64; Vale = $true }
-        @{ Caso = 'passou do limite (pausa + 6)'; Ate = 66; Vale = $false }
+        @{ Caso = 'faltam 5 minutos'; Ate = 5; Vale = $true }
+        @{ Caso = 'no limite (pausa + 5 menos 1 minuto)'; Ate = 14; Vale = $true }
+        @{ Caso = 'passou do limite (pausa + 6)'; Ate = 16; Vale = $false }
         @{ Caso = 'relogio 10 anos na frente'; Ate = 5256000; Vale = $false }
     ) {
         $estado = @{}
-        if ($Ate -is [int]) { $estado.ShortsAte = (Get-Date).AddMinutes($Ate).ToUniversalTime().ToString('o') }
-        elseif ($null -ne $Ate) { $estado.ShortsAte = $Ate }
-        Test-WLPausaShortsAtiva $Script:CfgM $estado | Should -Be $Vale
+        if ($Ate -is [int]) { $estado.Ate = (Get-Date).AddMinutes($Ate).ToUniversalTime().ToString('o') }
+        elseif ($null -ne $Ate) { $estado.Ate = $Ate }
+        Test-WLPausaAtiva $Script:CfgM $estado | Should -Be $Vale
     }
     It 'hora gravada com fuso (-03:00) e lida em outra cultura' {
         $antes = [Threading.Thread]::CurrentThread.CurrentCulture
         try {
             [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]'pt-BR'
-            $ate = (Get-Date).AddMinutes(30)
-            $estado = @{ ShortsAte = $ate.ToString('yyyy-MM-ddTHH:mm:ss.fffffffzzz', [Globalization.CultureInfo]::InvariantCulture) }
-            Test-WLPausaShortsAtiva $Script:CfgM $estado | Should -BeTrue
-            [math]::Abs(((Get-WLPausaShortsAte $estado) - $ate).TotalSeconds) | Should -BeLessThan 1
-            Test-WLPausaShortsAtiva $Script:CfgM @{ ShortsAte = $ate } | Should -BeTrue
+            $ate = (Get-Date).AddMinutes(5)
+            $estado = @{ Ate = $ate.ToString('yyyy-MM-ddTHH:mm:ss.fffffffzzz', [Globalization.CultureInfo]::InvariantCulture) }
+            Test-WLPausaAtiva $Script:CfgM $estado | Should -BeTrue
+            [math]::Abs(((Get-WLPausaAte $estado) - $ate).TotalSeconds) | Should -BeLessThan 1
+            Test-WLPausaAtiva $Script:CfgM @{ Ate = $ate } | Should -BeTrue
         } finally { [Threading.Thread]::CurrentThread.CurrentCulture = $antes }
     }
-    It 'lista com buraco na numeracao: os Shorts entram depois do maior numero' {
+    It 'lista com buraco na numeracao: o YouTube entra depois do maior numero' {
         Set-WLRegValue $Script:HKCU $Script:ListaNav '1' 'String' 'a.com' $null
         Set-WLRegValue $Script:HKCU $Script:ListaNav '5' 'String' 'b.com' $null
         $cofre = @{ $Script:IdNav = @{ Existia = $false; Valores = @{}; Aplicada = $true } }
-        $estado = @{ ShortsAte = (Get-Date).AddMinutes(30).ToUniversalTime().ToString('o') }
-        Sync-WLPausaShorts $Script:CfgM $estado $cofre @()
-        (Get-WLRegValue $Script:HKCU $Script:ListaNav '6').Dados | Should -Be 'youtube.com/shorts'
-        (Get-WLRegValueNames $Script:HKCU $Script:ListaNav).Count | Should -Be 3
+        $estado = @{ Ate = (Get-Date).AddMinutes(5).ToUniversalTime().ToString('o') }
+        Sync-WLPausaDoYouTube $Script:CfgM $estado $cofre @()
+        (Get-WLRegValue $Script:HKCU $Script:ListaNav '6').Dados | Should -Be 'youtube.com'
+        (Get-WLRegValueNames $Script:HKCU $Script:ListaNav).Count | Should -Be 5
     }
-    It 'Shorts repetidos na lista: o fim da pausa tira todos e renumera' {
-        Set-WLRegValue $Script:HKCU $Script:ListaNav '1' 'String' 'youtube.com/shorts' $null
+    It 'YouTube repetido na lista: o fim da pausa tira todos e renumera' {
+        Set-WLRegValue $Script:HKCU $Script:ListaNav '1' 'String' 'www.youtube.com' $null
         Set-WLRegValue $Script:HKCU $Script:ListaNav '2' 'String' 'a.com' $null
-        Set-WLRegValue $Script:HKCU $Script:ListaNav '3' 'String' 'youtube.com/shorts' $null
+        Set-WLRegValue $Script:HKCU $Script:ListaNav '3' 'String' 'www.youtube.com' $null
         $cofre = @{ $Script:IdNav = @{ Existia = $false; Valores = @{}; Aplicada = $true } }
-        Sync-WLPausaShorts $Script:CfgM @{} $cofre @()
+        Sync-WLPausaDoYouTube $Script:CfgM @{} $cofre @()
         $nomes = Get-WLRegValueNames $Script:HKCU $Script:ListaNav
         $nomes -join ',' | Should -Be '1'
         (Get-WLRegValue $Script:HKCU $Script:ListaNav '1').Dados | Should -Be 'a.com'
     }
-    It 'Shorts que ja estavam na lista antes da instalacao (ou na lista fixa) nunca saem' {
-        Set-WLRegValue $Script:HKCU $Script:ListaNav '1' 'String' 'youtube.com/shorts' $null
-        $orig = @{ '1' = @{ Existia = $true; Tipo = 'String'; Dados = 'youtube.com/shorts' } }
+    It 'YouTube que ja estava na lista antes da instalacao (ou na lista fixa) nunca sai' {
+        Set-WLRegValue $Script:HKCU $Script:ListaNav '1' 'String' 'www.youtube.com' $null
+        $orig = @{ '1' = @{ Existia = $true; Tipo = 'String'; Dados = 'www.youtube.com' } }
         $cofre = @{ $Script:IdNav = @{ Existia = $true; Valores = $orig; Aplicada = $true } }
-        Sync-WLPausaShorts $Script:CfgM @{} $cofre @()
-        (Get-WLRegValue $Script:HKCU $Script:ListaNav '1').Dados | Should -Be 'youtube.com/shorts'
+        Sync-WLPausaDoYouTube $Script:CfgM @{} $cofre @()
+        (Get-WLRegValue $Script:HKCU $Script:ListaNav '1').Dados | Should -Be 'www.youtube.com'
         $cofre2 = @{ $Script:IdNav = @{ Existia = $false; Valores = @{}; Aplicada = $true } }
-        Sync-WLPausaShorts $Script:CfgM @{} $cofre2 @('youtube.com/shorts')
-        (Get-WLRegValue $Script:HKCU $Script:ListaNav '1').Dados | Should -Be 'youtube.com/shorts'
+        Sync-WLPausaDoYouTube $Script:CfgM @{} $cofre2 @('www.youtube.com')
+        (Get-WLRegValue $Script:HKCU $Script:ListaNav '1').Dados | Should -Be 'www.youtube.com'
     }
-    It 'mascote desligado no meio da pausa: os Shorts voltam na hora' {
+    It 'mascote desligado no meio da pausa: o YouTube volta na hora' {
         Set-WLRegValue $Script:HKCU $Script:ListaNav '1' 'String' 'a.com' $null
-        Set-WLRegValue $Script:HKCU $Script:ListaNav '2' 'String' 'youtube.com/shorts' $null
+        Set-WLRegValue $Script:HKCU $Script:ListaNav '2' 'String' 'youtube.com' $null
         $cofre = @{ $Script:IdNav = @{ Existia = $false; Valores = @{}; Aplicada = $true } }
-        $estado = @{ ShortsAte = (Get-Date).AddMinutes(30).ToUniversalTime().ToString('o') }
-        Sync-WLPausaShorts (ConvertTo-WLConfig @{ Mascote = $false }) $estado $cofre @()
-        $Script:WL_ShortsAtivo | Should -BeFalse
-        $estado['ShortsAte'] | Should -BeNullOrEmpty
+        $estado = @{ Ate = (Get-Date).AddMinutes(5).ToUniversalTime().ToString('o') }
+        Sync-WLPausaDoYouTube (ConvertTo-WLConfig @{ Mascote = $false }) $estado $cofre @()
+        $Script:WL_PausaAtiva | Should -BeFalse
+        $estado['Ate'] | Should -BeNullOrEmpty
         (Get-WLRegValueNames $Script:HKCU $Script:ListaNav).Count | Should -Be 1
     }
     It 'simulacao nao mexe na lista' {
         Set-WLRegValue $Script:HKCU $Script:ListaNav '1' 'String' 'a.com' $null
         $cofre = @{ $Script:IdNav = @{ Existia = $false; Valores = @{}; Aplicada = $true } }
         $Script:WL_Simular = $true
-        Sync-WLPausaShorts $Script:CfgM @{ ShortsAte = (Get-Date).AddMinutes(30).ToUniversalTime().ToString('o') } $cofre @()
+        Sync-WLPausaDoYouTube $Script:CfgM @{ Ate = (Get-Date).AddMinutes(5).ToUniversalTime().ToString('o') } $cofre @()
         $Script:WL_Simular = $false
         (Get-WLRegValueNames $Script:HKCU $Script:ListaNav).Count | Should -Be 1
     }
-    It 'pedido do mascote, tabela de decisao: mascote <Mascote>, Shorts <Min> min, pausa ja valendo <JaVale>' -ForEach @(
+    It 'pedido do mascote, tabela de decisao: mascote <Mascote>, YouTube <Min> min, pausa ja valendo <JaVale>' -ForEach @(
         @{ Mascote = $true; Min = 20; JaVale = $false; Agenda = $true }
         @{ Mascote = $true; Min = 20; JaVale = $true; Agenda = $false }
         @{ Mascote = $true; Min = 0; JaVale = $false; Agenda = $false }
         @{ Mascote = $false; Min = 20; JaVale = $false; Agenda = $false }
     ) {
-        $cfg = ConvertTo-WLConfig @{ Mascote = $Mascote; MinutosDeShorts = $Min }
+        $cfg = ConvertTo-WLConfig @{ Mascote = $Mascote; MinutosDeYouTube = $Min }
         $Script:EstadoPedido = @{}
-        if ($JaVale) { $Script:EstadoPedido.ShortsAte = (Get-Date).AddMinutes(10).ToUniversalTime().ToString('o') }
-        $antes = [string]$Script:EstadoPedido.ShortsAte
-        Mock Get-WLShortsEstado { $Script:EstadoPedido }
-        Mock Save-WLShortsEstado { }
+        if ($JaVale) { $Script:EstadoPedido.Ate = (Get-Date).AddMinutes(5).ToUniversalTime().ToString('o') }
+        $antes = [string]$Script:EstadoPedido.Ate
+        Mock Get-WLPausaEstado { $Script:EstadoPedido }
+        Mock Save-WLPausaEstado { }
         Mock Get-WLCofre { @{} }
         Mock Get-WLSiteLists { [pscustomobject]@{ Bloqueados = @(); Permitidos = @() } }
-        Mock Sync-WLPausaShorts { }
-        Mock Register-WLLiberarShorts { }
+        Mock Sync-WLPausaDoYouTube { }
+        Mock Register-WLFimDaPausa { }
         Mock Get-ScheduledTask { }
-        Invoke-WLShorts $cfg -Pedido
+        Invoke-WLPausa $cfg -Pedido
         if ($Agenda) {
-            Should -Invoke Register-WLLiberarShorts -Times 1 -Exactly
-            $ate = Get-WLPausaShortsAte $Script:EstadoPedido
-            [math]::Abs(($ate - (Get-Date).AddMinutes(60)).TotalMinutes) | Should -BeLessThan 1
+            Should -Invoke Register-WLFimDaPausa -Times 1 -Exactly
+            $ate = Get-WLPausaAte $Script:EstadoPedido
+            [math]::Abs(($ate - (Get-Date).AddMinutes(10)).TotalMinutes) | Should -BeLessThan 1
         } else {
-            Should -Invoke Register-WLLiberarShorts -Times 0 -Exactly
-            [string]$Script:EstadoPedido.ShortsAte | Should -Be $antes
+            Should -Invoke Register-WLFimDaPausa -Times 0 -Exactly
+            [string]$Script:EstadoPedido.Ate | Should -Be $antes
         }
-        Should -Invoke Save-WLShortsEstado -Times 1 -Exactly
+        Should -Invoke Save-WLPausaEstado -Times 1 -Exactly
     }
     It 'sem pedido (tarefa da hora marcada) a pausa nunca comeca' {
         $Script:EstadoPedido = @{}
-        Mock Get-WLShortsEstado { $Script:EstadoPedido }
-        Mock Save-WLShortsEstado { }
+        Mock Get-WLPausaEstado { $Script:EstadoPedido }
+        Mock Save-WLPausaEstado { }
         Mock Get-WLCofre { @{} }
         Mock Get-WLSiteLists { [pscustomobject]@{ Bloqueados = @(); Permitidos = @() } }
-        Mock Sync-WLPausaShorts { }
-        Mock Register-WLLiberarShorts { }
+        Mock Sync-WLPausaDoYouTube { }
+        Mock Register-WLFimDaPausa { }
         Mock Get-ScheduledTask { }
-        Invoke-WLShorts $Script:CfgM
-        Should -Invoke Register-WLLiberarShorts -Times 0 -Exactly
-        $Script:EstadoPedido.ContainsKey('ShortsAte') | Should -BeFalse
+        Invoke-WLPausa $Script:CfgM
+        Should -Invoke Register-WLFimDaPausa -Times 0 -Exactly
+        $Script:EstadoPedido.ContainsKey('Ate') | Should -BeFalse
     }
     It 'Mascote.exe /pausa, /teste e /diagnostico existem no programa' {
         $cs = (Get-WLFonteDoMascoteInteira)
@@ -679,9 +684,13 @@ Describe 'Mascote' {
         $cs | Should -Match ([regex]::Escape('if (barraComFoco) { AvaliarJogo(host, agora); }'))
         $cs | Should -Match ([regex]::Escape('private void AvaliarJogo(string host, DateTime agora)'))
     }
-    It 'Shorts: avisa 1 minuto antes e no fim fecha o navegador e apaga as abas salvas' {
+    It 'YouTube: avisa 1 minuto antes, no fim fecha a aba e pede a pausa; longe 10 min zera' {
         $cs = (Get-WLFonteDoMascoteInteira)
-        $cs | Should -Match ([regex]::Escape('shortsSeg >= (minutosShorts - 1) * 60'))
+        $cs | Should -Match ([regex]::Escape('youtubeSeg >= (minutosYouTube - 1) * 60'))
+        $cs | Should -Match ([regex]::Escape('YOUTUBE_ZERA_MIN = 10'))
+        $cs | Should -Match '(?s)if \(youtubeSeg >= minutosYouTube \* 60\)\s*\{[^}]*PedirPausa\(\);\s*FecharPagina\("youtube", agora\);'
+        $cs | Should -Match ([regex]::Escape('if (EhYouTube(host) && AvaliarYouTube(host, caminho, agora, contar)) { return; }'))
+        # a aba que nao fecha em 3 tentativas fecha o navegador, sem abas para recuperar
         $cs | Should -Match ([regex]::Escape('FecharNavegador(ultimoNavegador);'))
         $cs | Should -Match '"Sessions"'
         $cs | Should -Match ([regex]::Escape('p.SessionId == sessao'))
@@ -698,17 +707,16 @@ Describe 'Mascote' {
         $ps | Should -Match ([regex]::Escape("Set-WLAvisoDeLimpeza `$Sid 'aviso'"))
         $ps | Should -Match ([regex]::Escape("Set-WLAvisoDeLimpeza `$Sid 'limpando'"))
     }
-    It 'Shorts sempre bloqueados (config da escola): lista sempre com os Shorts, sem pausa, mascote fecha na hora' {
+    It 'Shorts sempre bloqueados (config da escola): na lista fixa, fora da pausa, mascote fecha a aba na hora' {
         $cfgEscola = Import-WLConfig $Script:Src
         $cfgEscola.ShortsBloqueados | Should -BeTrue
         $cfgEscola.YouTubeRestrito | Should -Be 2
         $Script:CfgM.ShortsBloqueados | Should -BeFalse
-        $sempre = ConvertTo-WLConfig @{ ShortsBloqueados = $true; Mascote = $false }
-        Test-WLPausaShortsAtiva $sempre @{} | Should -BeTrue
-        $estado = @{ ShortsAte = (Get-Date).AddMinutes(30).ToUniversalTime().ToString('o') }
-        Sync-WLPausaShorts $sempre $estado @{} @('a.com')
-        $Script:WL_ShortsAtivo | Should -BeTrue
-        $estado['ShortsAte'] | Should -BeNullOrEmpty
+        $sempre = ConvertTo-WLConfig @{ ShortsBloqueados = $true }
+        Test-WLPausaAtiva $sempre @{} | Should -BeFalse
+        $l = [pscustomobject]@{ Bloqueados = @('a.com'); Permitidos = @() }
+        (Get-WLBloqueadosDoNavegador $l $sempre)[0] | Should -Be 'youtube.com/shorts'
+        $Script:WL_PausaUrls | Should -Not -Contain 'youtube.com/shorts'
         Get-WLTextoDoIniDoMascote (ConvertTo-WLConfig @{ ShortsBloqueados = $true }) | Should -Match 'ShortsSempre=1'
         Get-WLTextoDoIniDoMascote $Script:CfgM | Should -Match 'ShortsSempre=0'
         Mock Test-Path { $true } -ParameterFilter { $LiteralPath -eq $Script:WL_MascoteExe }
@@ -716,10 +724,12 @@ Describe 'Mascote' {
         Mock Get-Process { } -ParameterFilter { $Name -eq 'Mascote' }
         $r = Get-WLMascoteResumo (ConvertTo-WLConfig @{ ShortsBloqueados = $true }) @{} @{}
         $r.Texto | Should -Match 'Shorts sempre bloqueados'
+        $r.Texto | Should -Match 'YouTube para por 10 min depois de 60 min seguidos'
         $r.Texto | Should -Not -Match 'em pausa'
         $cs = (Get-WLFonteDoMascoteInteira)
         $cs | Should -Match ([regex]::Escape('k == "ShortsSempre"'))
-        $cs | Should -Match '(?s)if \(shortsSempre\)\s*\{[^}]*FecharNavegador\(ultimoNavegador\)'
+        $cs | Should -Match ([regex]::Escape('if (shortsSempre && EhShorts(host, caminho))'))
+        $cs | Should -Match ([regex]::Escape('FecharPagina("shorts", agora)'))
     }
     It 'limites da leitura das paginas: do config para o mascote.ini, com os mesmos padroes no programa' {
         $cfg = Import-WLConfig $Script:Src
@@ -783,9 +793,9 @@ Describe 'Mascote' {
         $cs | Should -Match 'SetWinEventHook\(EVENT_SYSTEM_FOREGROUND'
         $cs | Should -Match 'SetWinEventHook\(EVENT_OBJECT_NAMECHANGE'
         $cs | Should -Match 'acordar\.WaitOne\('
-        # tempo de Seduc e Shorts so conta no passo de 10 s
+        # tempo de Seduc e YouTube so conta no passo de 10 s
         $cs | Should -Match ([regex]::Escape('if (!naFrente || !contar) { return; }'))
-        $cs | Should -Match ([regex]::Escape('if (minutosShorts <= 0 || !contar) { return; }'))
+        $cs | Should -Match ([regex]::Escape('if (minutosYouTube <= 0 || !contar) { return false; }'))
         # barra nao achada: tenta de novo logo, nao 60 s depois
         $cs | Should -Match ([regex]::Escape('esperaBarraSeg = cacheBarra != null ? 0 : ProximaEsperaDaBarra(esperaBarraSeg);'))
         $cs | Should -Match 'new CacheRequest\(\)'
@@ -800,26 +810,26 @@ Describe 'Mascote' {
     }
     It 'a pausa fica em arquivo proprio: o pedido nao le nem grava o estado geral' {
         $Script:EstadoPedido = @{}
-        Mock Get-WLShortsEstado { $Script:EstadoPedido }
-        Mock Save-WLShortsEstado { }
+        Mock Get-WLPausaEstado { $Script:EstadoPedido }
+        Mock Save-WLPausaEstado { }
         Mock Get-WLState { @{} }
         Mock Save-WLState { }
         Mock Get-WLCofre { @{} }
         Mock Get-WLSiteLists { [pscustomobject]@{ Bloqueados = @(); Permitidos = @() } }
-        Mock Sync-WLPausaShorts { }
-        Mock Register-WLLiberarShorts { }
+        Mock Sync-WLPausaDoYouTube { }
+        Mock Register-WLFimDaPausa { }
         Mock Get-ScheduledTask { }
-        Invoke-WLShorts $Script:CfgM -Pedido
+        Invoke-WLPausa $Script:CfgM -Pedido
         Should -Invoke Get-WLState -Times 0 -Exactly
         Should -Invoke Save-WLState -Times 0 -Exactly
-        Split-Path -Leaf $Script:WL_ShortsFile | Should -Be 'shorts.json'
+        Split-Path -Leaf $Script:WL_PausaFile | Should -Be 'pausa-youtube.json'
     }
     It 'o pedido do mascote usa a trava propria, nao a da manutencao' {
-        $Script:WL_Modos.Shorts.Trava | Should -Be 'shorts.lock'
-        $Script:WL_Modos.Shorts.Trava | Should -Not -Be $Script:WL_Modos.Manutencao.Trava
+        $Script:WL_Modos.Pausa.Trava | Should -Be 'pausa.lock'
+        $Script:WL_Modos.Pausa.Trava | Should -Not -Be $Script:WL_Modos.Manutencao.Trava
         # A Aplicar pega a mesma trava so para gravar a lista dos navegadores
         $principal = [IO.File]::ReadAllText((Join-Path $Script:Src 'WLFS.ps1'))
-        $principal | Should -Match ([regex]::Escape('Enter-WLLock $Script:WL_Modos.Shorts.Trava $Script:WL_TravaShortsNaAplicar'))
+        $principal | Should -Match ([regex]::Escape('Enter-WLLock $Script:WL_Modos.Pausa.Trava $Script:WL_TravaDaPausaNaAplicar'))
     }
     It 'todo modo aceito pelo script tem uma linha na tabela de modos' {
         $principal = [IO.File]::ReadAllText((Join-Path $Script:Src 'WLFS.ps1'))

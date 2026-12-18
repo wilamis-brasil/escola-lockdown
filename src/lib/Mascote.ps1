@@ -1,25 +1,24 @@
-﻿# Mascote do PROATI: programa do pop-up (Mascote.exe) e pausa dos Shorts
+﻿# Mascote do PROATI: programa do pop-up (Mascote.exe) e pausa do YouTube
 #
 # O Mascote.exe e compilado na instalacao pelo proprio Windows (C# do .NET
 # Framework 4) a partir de mascote\*.cs (WL_FontesDoMascote) e fica em Arquivos de
 # Programas, onde aluno nao grava e o AppLocker ja libera. Ele roda na conta
 # do aluno, so le a barra de endereco do Chrome/Edge e mostra o pop-up.
 #
-# Pausa dos Shorts: o Mascote.exe nao tem permissao para mudar regra
+# Pausa do YouTube: o Mascote.exe nao tem permissao para mudar regra
 # nenhuma. Ele grava um evento (fonte "WLFS Mascote", ID 1001) no
-# log Aplicativo; a tarefa "Pausa dos Shorts" (SISTEMA) acorda com o evento
-# e poe youtube.com/shorts no fim da lista de bloqueio do Chrome e do Edge.
-# A tarefa "Liberar os Shorts" tira na hora marcada. A pausa vale para o
+# log Aplicativo; a tarefa "Pausa do YouTube" (SISTEMA) acorda com o evento
+# e poe o YouTube no fim da lista de bloqueio do Chrome e do Edge. A tarefa
+# "Fim da pausa do YouTube" tira na hora marcada. A pausa vale para o
 # notebook todo (politica do computador), nao so para a conta de quem pediu.
-# Um aluno que grave o evento na mao so consegue tirar os Shorts de si e de
-# quem usar o notebook por MinutosSemShorts minutos; nunca libera nada.
+# Um aluno que grave o evento na mao so consegue tirar o YouTube de si e de
+# quem usar o notebook por MinutosSemYouTube minutos; nunca libera nada.
 
 $Script:WL_MascotePasta = Join-Path $env:ProgramFiles 'WLFS'
 $Script:WL_MascoteExe = Join-Path $Script:WL_MascotePasta 'Mascote.exe'
 $Script:WL_MascoteFonte = 'WLFS Mascote'
 $Script:WL_MascoteEvento = 1001
-$Script:WL_ShortsUrl = 'youtube.com/shorts'
-$Script:WL_ShortsAtivo = $false
+$Script:WL_PausaAtiva = $false
 $Script:WL_NavegadoresDoMascote = @($Script:WL_ChaveChrome, $Script:WL_ChaveEdge)
 
 # Sites de jogo que mostram o mascote: os dominios de jogos.txt que nao
@@ -83,7 +82,7 @@ $Script:WL_LimitesDaPagina = @('PaginaCanvasNaTela', 'PaginaIframeNaTela', 'Pagi
 
 function Get-WLTextoDoIniDoMascote {
     param([hashtable]$Cfg)
-    $texto = "Shorts={0}`r`nPausa={1}`r`nSeduc=30`r`nShortsSempre={2}`r`nTeclado={3}`r`n" -f [int]$Cfg.MinutosDeShorts, [int]$Cfg.MinutosSemShorts, [int][bool]$Cfg.ShortsBloqueados, [int][bool]$Cfg.EvitarBagunca
+    $texto = "YouTube={0}`r`nPausa={1}`r`nSeduc=30`r`nShortsSempre={2}`r`nTeclado={3}`r`n" -f [int]$Cfg.MinutosDeYouTube, [int]$Cfg.MinutosSemYouTube, [int][bool]$Cfg.ShortsBloqueados, [int][bool]$Cfg.EvitarBagunca
     # Limites da leitura das paginas (o porque de cada um esta no config.psd1)
     foreach ($n in $Script:WL_LimitesDaPagina) { $texto += "$n=$([int]$Cfg[$n])`r`n" }
     return $texto
@@ -183,7 +182,7 @@ function Install-WLMascote {
     $sites = Get-WLSitesDoMascote $Cfg (Join-Path $Pasta 'listas')
     $hash = Get-WLHashDoTexto ((($fonte | ForEach-Object { [IO.File]::ReadAllText($_) }) -join '|') + '|' + $Script:WL_Versao)
     if ($Script:WL_Simular) {
-        Write-WLLog ("Instalaria o mascote em {0} ({1} sites de jogo; Shorts: {2} min, pausa de {3} min)." -f $Script:WL_MascotePasta, $sites.Count, $Cfg.MinutosDeShorts, $Cfg.MinutosSemShorts) 'SIMULAR'
+        Write-WLLog ("Instalaria o mascote em {0} ({1} sites de jogo; YouTube: {2} min, pausa de {3} min)." -f $Script:WL_MascotePasta, $sites.Count, $Cfg.MinutosDeYouTube, $Cfg.MinutosSemYouTube) 'SIMULAR'
         return
     }
     $destino = $Script:WL_MascotePasta
@@ -336,21 +335,27 @@ function Uninstall-WLMascote {
     }
 }
 
-# ---- Pausa dos Shorts ------------------------------------------------------
+# ---- Pausa do YouTube -----------------------------------------------------
 #
-# A hora do fim da pausa fica num arquivo proprio (shorts.json), com trava
-# propria (shorts.lock). Assim o pedido do mascote nunca espera a manutencao
-# diaria (que pode levar horas) e a Aplicar nao apaga a pausa ao gravar o
-# estado dela.
-$Script:WL_ShortsFile = Join-Path $Script:WL_Root 'shorts.json'
+# Uma hora seguida no YouTube e ele fica bloqueado no notebook todo por
+# MinutosSemYouTube minutos. O Mascote.exe so conta e pede (evento no log
+# Aplicativo); a tarefa "Pausa do YouTube" (SISTEMA) poe o YouTube no fim da
+# lista de bloqueio do Chrome e do Edge e a "Fim da pausa do YouTube" tira.
+# www. e m. entram junto: sao mais especificos que o youtube.com da lista de
+# permitidos, e o navegador obedece o mais especifico.
+#
+# A hora do fim fica num arquivo proprio (pausa-youtube.json), com trava
+# propria (pausa.lock): o pedido do mascote nunca espera a manutencao diaria
+# e a Aplicar nao apaga a pausa ao gravar o estado dela.
+$Script:WL_PausaFile = Join-Path $Script:WL_Root 'pausa-youtube.json'
 
-function Get-WLShortsEstado { return (Read-WLJson $Script:WL_ShortsFile) }
+function Get-WLPausaEstado { return (Read-WLJson $Script:WL_PausaFile) }
 
-function Save-WLShortsEstado { param([hashtable]$Pausa) Write-WLJson $Script:WL_ShortsFile $Pausa }
+function Save-WLPausaEstado { param([hashtable]$Pausa) Write-WLJson $Script:WL_PausaFile $Pausa }
 
-function Get-WLPausaShortsAte {
+function Get-WLPausaAte {
     param([hashtable]$Estado)
-    $v = $Estado['ShortsAte']
+    $v = $Estado['Ate']
     if ($v -is [datetime]) { return $v }
     $s = [string]$v
     if (-not $s) { return $null }
@@ -359,59 +364,48 @@ function Get-WLPausaShortsAte {
     return $d
 }
 
-function Test-WLPausaShortsAtiva {
+function Test-WLPausaAtiva {
     param([hashtable]$Cfg, [hashtable]$Estado)
-    if ($Cfg.ShortsBloqueados) { return $true }   # Shorts bloqueados o tempo todo: a lista sempre tem os Shorts
-    if (-not $Cfg.Mascote -or [int]$Cfg.MinutosDeShorts -le 0) { return $false }
-    $ate = Get-WLPausaShortsAte $Estado
+    if (-not $Cfg.Mascote -or [int]$Cfg.MinutosDeYouTube -le 0) { return $false }
+    $ate = Get-WLPausaAte $Estado
     if (-not $ate) { return $false }
     $agora = Get-Date
     # Hora absurda (relogio mexido): nao vale
-    return [bool](($ate -gt $agora) -and ($ate -le $agora.AddMinutes([int]$Cfg.MinutosSemShorts + 5)))
+    return [bool](($ate -gt $agora) -and ($ate -le $agora.AddMinutes([int]$Cfg.MinutosSemYouTube + 5)))
 }
 
-# Deixa a lista do Chrome e do Edge de acordo com a pausa: com pausa,
-# youtube.com/shorts no fim; sem pausa, fora (renumerando sem buraco, porque
-# o navegador para de ler a lista no primeiro numero que falta). So mexe em
-# lista que e nossa (esta no cofre e nao foi cedida para a gestao).
-function Sync-WLPausaShorts {
+# Deixa a lista do Chrome e do Edge de acordo com a pausa: com pausa, os
+# enderecos do YouTube no fim; sem pausa, fora (renumerando sem buraco: o
+# navegador para de ler a lista no primeiro numero que falta). So mexe em
+# lista que e nossa (esta no cofre e nao foi cedida para a gestao) e nunca
+# tira um endereco que ja estava na lista da escola ou nas listas fixas.
+function Sync-WLPausaDoYouTube {
     param([hashtable]$Cfg, [hashtable]$Estado, [hashtable]$Cofre, [string[]]$Permanentes)
-    $ativo = Test-WLPausaShortsAtiva $Cfg $Estado
-    if ((-not $ativo -or $Cfg.ShortsBloqueados) -and $Estado['ShortsAte']) { $Estado['ShortsAte'] = $null }   # com os Shorts sempre bloqueados, pausa nao existe
-    $Script:WL_ShortsAtivo = $ativo
-    if (@($Permanentes) -contains $Script:WL_ShortsUrl) { return }
+    $ativo = Test-WLPausaAtiva $Cfg $Estado
+    if (-not $ativo -and $Estado['Ate']) { $Estado['Ate'] = $null }
+    $Script:WL_PausaAtiva = $ativo
     foreach ($c in $Script:WL_NavegadoresDoMascote) {
         $chave = "$c\URLBlocklist"
         $id = "$chave|*LISTA*"
         if (-not $Cofre.ContainsKey($id) -or (@($Cofre['__cedidos']) -contains $id)) { continue }
+        $fixos = @($Permanentes)
         $orig = $Cofre[$id].Valores
-        $doOriginal = $false
-        if ($orig) { foreach ($k in @($orig.Keys)) { if ([string]$orig[$k].Dados -eq $Script:WL_ShortsUrl) { $doOriginal = $true } } }
-        if ($doOriginal) { continue }
+        if ($orig) { $fixos += @(foreach ($k in @($orig.Keys)) { [string]$orig[$k].Dados }) }
+        $nossos = @($Script:WL_PausaUrls | Where-Object { $fixos -notcontains $_ })
         $nomesLidos = Get-WLRegValueNames $Script:HKLM $chave
         $nomes = @($nomesLidos | Sort-Object { Get-WLOrdemDaLista $_ })
         $dados = @(foreach ($n in $nomes) { [string](Get-WLRegValue $Script:HKLM $chave $n).Dados })
-        $tem = $dados -contains $Script:WL_ShortsUrl
-        if ($ativo -and -not $tem) {
-            $proximo = 1
-            foreach ($n in $nomes) { $x = Get-WLOrdemDaLista $n; if ($x -ne [int]::MaxValue -and $x -ge $proximo) { $proximo = $x + 1 } }
-            if ($Script:WL_Simular) { Write-WLLog "Poria $($Script:WL_ShortsUrl) na lista $chave" 'SIMULAR'; continue }
-            Set-WLRegValue $Script:HKLM $chave ([string]$proximo) 'String' $Script:WL_ShortsUrl $null
-        } elseif (-not $ativo -and $tem) {
-            if ($Script:WL_Simular) { Write-WLLog "Tiraria $($Script:WL_ShortsUrl) da lista $chave" 'SIMULAR'; continue }
-            $ultimo = $nomes[$nomes.Count - 1]
-            if ($dados[$dados.Count - 1] -eq $Script:WL_ShortsUrl -and ($dados -eq $Script:WL_ShortsUrl).Count -eq 1) {
-                Remove-WLRegValue $Script:HKLM $chave $ultimo
-            } else {
-                foreach ($n in $nomes) { Remove-WLRegValue $Script:HKLM $chave $n }
-                $i = 1
-                foreach ($d in $dados) { if ($d -ne $Script:WL_ShortsUrl) { Set-WLRegValue $Script:HKLM $chave ([string]$i) 'String' $d $null; $i++ } }
-            }
-        }
+        $sem = @($dados | Where-Object { $nossos -notcontains $_ })
+        $quer = if ($ativo) { @($sem) + @($nossos) } else { $sem }
+        if ((@($quer) -join "`n") -ceq (@($dados) -join "`n")) { continue }
+        if ($Script:WL_Simular) { Write-WLLog "Ajustaria a pausa do YouTube na lista $chave" 'SIMULAR'; continue }
+        foreach ($n in $nomes) { Remove-WLRegValue $Script:HKLM $chave $n }
+        $i = 1
+        foreach ($d in $quer) { Set-WLRegValue $Script:HKLM $chave ([string]$i) 'String' $d $null; $i++ }
     }
 }
 
-function Register-WLLiberarShorts {
+function Register-WLFimDaPausa {
     param([datetime]$Ate)
     if ($Script:WL_Simular) { return }
     $quando = Format-WLCarimbo $Ate.AddMinutes(1) 'yyyy-MM-ddTHH:mm:ss'
@@ -421,29 +415,29 @@ function Register-WLLiberarShorts {
       <Enabled>true</Enabled>
     </TimeTrigger>
 "@
-    $xml = New-WLTaskXml 'Tira a pausa dos Shorts quando a hora marcada passa.' $gat 'Shorts' 'PT10M' 7
-    try { Register-WLTarefa $Script:WL_Tarefa.LiberarShorts $xml }
-    catch { Write-WLLog "Nao consegui agendar o fim da pausa dos Shorts ($($_.Exception.Message)); a tarefa de hora em hora tira a pausa." 'AVISO' }
+    $xml = New-WLTaskXml 'Tira a pausa do YouTube quando a hora marcada passa.' $gat 'Pausa' 'PT10M' 7
+    try { Register-WLTarefa $Script:WL_Tarefa.FimDaPausa $xml }
+    catch { Write-WLLog "Nao consegui agendar o fim da pausa do YouTube ($($_.Exception.Message)); a tarefa de hora em hora tira a pausa." 'AVISO' }
 }
 
-# Tarefa "Pausa dos Shorts" (-Pedido, acorda com o evento do mascote) e
-# "Liberar os Shorts" (sem -Pedido, na hora marcada).
-function Invoke-WLShorts {
+# Tarefa "Pausa do YouTube" (-Pedido, acorda com o evento do mascote) e
+# "Fim da pausa do YouTube" (sem -Pedido, na hora marcada).
+function Invoke-WLPausa {
     param([hashtable]$Cfg, [switch]$Pedido)
-    $estado = Get-WLShortsEstado
+    $estado = Get-WLPausaEstado
     # Backup primeiro: ilegivel, para aqui sem agendar nada
     $cofre = Get-WLCofre 'maquina'
-    if ($Pedido -and $Cfg.Mascote -and [int]$Cfg.MinutosDeShorts -gt 0 -and -not (Test-WLPausaShortsAtiva $Cfg $estado)) {
-        $ate = (Get-Date).AddMinutes([int]$Cfg.MinutosSemShorts)
-        $estado['ShortsAte'] = $ate.ToUniversalTime().ToString('o')
-        Write-WLLog ("Pausa dos Shorts ate {0:HH:mm} (pedido do mascote)." -f $ate) 'INFO'
-        Register-WLLiberarShorts $ate
+    if ($Pedido -and $Cfg.Mascote -and [int]$Cfg.MinutosDeYouTube -gt 0 -and -not (Test-WLPausaAtiva $Cfg $estado)) {
+        $ate = (Get-Date).AddMinutes([int]$Cfg.MinutosSemYouTube)
+        $estado['Ate'] = $ate.ToUniversalTime().ToString('o')
+        Write-WLLog ("Pausa do YouTube ate {0:HH:mm} (pedido do mascote)." -f $ate) 'INFO'
+        Register-WLFimDaPausa $ate
     }
     $listas = Get-WLSiteLists $Cfg (Join-Path $Script:WL_Root 'listas')
-    Sync-WLPausaShorts $Cfg $estado $cofre (Get-WLBloqueadosDoNavegador $listas $Cfg)
-    Save-WLShortsEstado $estado
-    if (-not $Script:WL_ShortsAtivo -and -not $Script:WL_Simular) {
-        Remove-WLTarefa $Script:WL_Tarefa.LiberarShorts
+    Sync-WLPausaDoYouTube $Cfg $estado $cofre (Get-WLBloqueadosDoNavegador $listas $Cfg)
+    Save-WLPausaEstado $estado
+    if (-not $Script:WL_PausaAtiva -and -not $Script:WL_Simular) {
+        Remove-WLTarefa $Script:WL_Tarefa.FimDaPausa
     }
 }
 
@@ -467,9 +461,9 @@ function Get-WLMascoteResumo {
         if ($caminho -and $caminho -ieq $Script:WL_MascoteExe) { $abertos++ }
     }
     $texto = if ($abertos) { "pop-up aberto em $abertos conta(s)" } else { 'pop-up instalado; abre quando alguem entra' }
-    if ($Cfg.ShortsBloqueados) { $texto += "; Shorts sempre bloqueados (o mascote fecha o navegador)" }
-    elseif ([int]$Cfg.MinutosDeShorts -gt 0) { $texto += "; Shorts param por $($Cfg.MinutosSemShorts) min depois de $($Cfg.MinutosDeShorts) min" }
-    if (-not $Cfg.ShortsBloqueados -and $Pausa -and (Test-WLPausaShortsAtiva $Cfg $Pausa)) { $texto += ("; Shorts em pausa ate {0:HH:mm}" -f (Get-WLPausaShortsAte $Pausa)) }
+    if ($Cfg.ShortsBloqueados) { $texto += '; Shorts sempre bloqueados' }
+    if ([int]$Cfg.MinutosDeYouTube -gt 0) { $texto += "; YouTube para por $($Cfg.MinutosSemYouTube) min depois de $($Cfg.MinutosDeYouTube) min seguidos" }
+    if ($Pausa -and (Test-WLPausaAtiva $Cfg $Pausa)) { $texto += ("; YouTube em pausa ate {0:HH:mm}" -f (Get-WLPausaAte $Pausa)) }
     $tom = 'ok'
     if (Test-WLLeituraDePaginas $Cfg) {
         $ext = Get-WLExtensaoResumo

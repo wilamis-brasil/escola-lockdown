@@ -319,7 +319,7 @@
     TirarOQueNaoAbre = $true
     # Mascote do PROATI: um programinha (Mascote.exe) abre quando o aluno
     # entra no Windows e mostra um pop-up no canto de baixo da tela: site de
-    # jogo ("naaaah"), 30 minutos no site da Seduc (parabens) e Shorts demais
+    # jogo ("naaaah"), 30 minutos no site da Seduc (parabens) e YouTube demais
     # (mascote triste). Ele nao mexe no navegador, so le o endereco aberto.
     Mascote          = $true
     # Leitura das paginas: uma extensao do proprio WLFS no Chrome e no Edge
@@ -352,16 +352,15 @@
     PaginaTeclasDiferentes     = 2
     PaginaTeclasSeguradas      = 4
     PaginaParteDeTeclasDeAndar = 85
-    # Depois de tantos minutos seguidos vendo youtube.com/shorts, o mascote
-    # fecha o Chrome (ou o Edge) sem deixar recuperar as abas, e os Shorts
-    # ficam bloqueados no notebook todo por MinutosSemShorts minutos (o YouTube normal continua
-    # liberado). Um minuto antes ele avisa. 0 = sem limite.
-    MinutosDeShorts  = 10
-    MinutosSemShorts = 60
+    # Depois de MinutosDeYouTube minutos seguidos no YouTube, o mascote fecha
+    # o YouTube e ele fica bloqueado no notebook todo por MinutosSemYouTube
+    # minutos. Um minuto antes ele avisa. Sair do YouTube por mais de 10
+    # minutos zera a conta. 0 = sem limite.
+    MinutosDeYouTube  = 60
+    MinutosSemYouTube = 10
     # $true = Shorts bloqueados o tempo todo: o link direto nao abre e, se o
-    # aluno chegar neles por dentro do YouTube, o mascote fecha o navegador
-    # na hora (sem deixar recuperar as abas). O YouTube normal continua
-    # liberado. Com $true, MinutosDeShorts e MinutosSemShorts nao contam.
+    # aluno chegar neles por dentro do YouTube, o mascote fecha a aba na
+    # hora. O YouTube normal continua liberado (com a pausa acima).
     ShortsBloqueados = $true
 
     # --- Perfis apagados a cada vez que o notebook liga ---------------------

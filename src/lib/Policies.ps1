@@ -216,7 +216,8 @@ function Get-WLBloqueadosDoNavegador {
     $buscas = @()
     if ($SemIA) { $buscas = Get-WLBuscasComIA }
     elseif ($Cfg -and $Cfg.ListasDeBloqueio['ia.txt']) { $buscas = @('google.com/search?udm=50', 'google.com.br/search?udm=50') }
-    return , ([string[]]@(@($palavras) + @($buscas) + @($Listas.Bloqueados) | Where-Object { $_ }))
+    $shorts = if ($Cfg -and $Cfg.ShortsBloqueados) { @($Script:WL_ShortsUrl) } else { @() }
+    return , ([string[]]@(@($shorts) + @($palavras) + @($buscas) + @($Listas.Bloqueados) | Where-Object { $_ }))
 }
 
 # Busca sem resposta pronta de IA. O Chrome e o Edge nao tem politica que
@@ -283,13 +284,13 @@ function Limit-WLListaDoNavegador {
         $nomesAtuais = Get-WLRegValueNames $Script:HKLM $Chave
         $orig = @(foreach ($nm in $nomesAtuais) { $d = [string](Get-WLRegValue $Script:HKLM $Chave $nm).Dados; if ($d) { $d } })
     }
-    $nossos = @($Itens | Where-Object { $_ -and $orig -notcontains $_ -and $_ -ne $Script:WL_ShortsUrl })
-    $vaga = $Script:WL_LimiteListaNavegador - @($orig | Select-Object -Unique).Count - 1
+    $nossos = @($Itens | Where-Object { $_ -and $orig -notcontains $_ -and $Script:WL_PausaUrls -notcontains $_ })
+    $vaga = $Script:WL_LimiteListaNavegador - @($orig | Select-Object -Unique).Count - $Script:WL_PausaUrls.Count
     if ($vaga -lt 0) { $vaga = 0 }
     if ($nossos.Count -le $vaga) { return , ([string[]]$Itens) }
     $fora = @($nossos | Select-Object -Skip $vaga)
-    Write-WLLog ("O {0} le no maximo {1} sites bloqueados: {2} da escola, {3} das listas e a vaga da pausa dos Shorts. Ficaram de fora {4} sites do fim das listas (o primeiro: {5}). Desligue uma lista no config.psd1 ou use o filtro por DNS." -f $Nome, $Script:WL_LimiteListaNavegador, @($orig).Count, $nossos.Count, $fora.Count, $fora[0]) 'AVISO'
-    $ficam = @($Itens | Where-Object { $_ -eq $Script:WL_ShortsUrl -or $orig -contains $_ }) + @($nossos | Select-Object -First $vaga)
+    Write-WLLog ("O {0} le no maximo {1} sites bloqueados: {2} da escola, {3} das listas e as vagas da pausa do YouTube. Ficaram de fora {4} sites do fim das listas (o primeiro: {5}). Desligue uma lista no config.psd1 ou use o filtro por DNS." -f $Nome, $Script:WL_LimiteListaNavegador, @($orig).Count, $nossos.Count, $fora.Count, $fora[0]) 'AVISO'
+    $ficam = @($Itens | Where-Object { $Script:WL_PausaUrls -contains $_ -or $orig -contains $_ }) + @($nossos | Select-Object -First $vaga)
     return , ([string[]]$ficam)
 }
 
@@ -367,7 +368,7 @@ function Set-WLBrowserPolicies {
         $semIA = $querSemIA -and (Test-WLBuscaNossa $Cfg $c $n.Nome)
         if ($querSemIA -and -not $semIA) { Write-WLLog "A busca padrao do $($n.Nome) e a da escola ou do Intune: a pesquisa pelo site do Google fica liberada nele (com a visao geral de IA)." 'INFO' }
         $bloqNav = Limit-WLListaDoNavegador (Get-WLBloqueadosDoNavegador $Listas $Cfg $semIA) $Cofre "$c\URLBlocklist" $n.Nome
-        if ($Script:WL_ShortsAtivo -and $bloqNav -notcontains $Script:WL_ShortsUrl) { $bloqNav = [string[]]($bloqNav + $Script:WL_ShortsUrl) }
+        if ($Script:WL_PausaAtiva) { $bloqNav = [string[]](@($bloqNav) + @($Script:WL_PausaUrls | Where-Object { $bloqNav -notcontains $_ })) }
         Set-WLManagedList $m "$c\URLBlocklist" $bloqNav $Cofre
         $liberados = [string[]]$Listas.Permitidos
         if ($semIA) { $abas = Get-WLAbasSemIA; $liberados = [string[]](@($abas) + @($Listas.Permitidos)) }
@@ -414,45 +415,32 @@ function Set-WLDnsDosNavegadores {
     Undo-WLManagedValue $m $f 'Fallback' $Cofre
 }
 
-# Conta de aluno: Chrome e Edge sem perfis, sem entrar com conta no
-# navegador, e historico, senhas e abas somem ao fechar (ForceEphemeralProfiles:
-# o perfil e apagado ao fechar). As listas de bloqueio e a pausa dos Shorts
-# (politicas do computador) valem em qualquer janela.
-# Sem a leitura das paginas: so convidado. Aba anonima e InPrivate ficam como
-# estao (dentro do convidado sao a mesma coisa, e bloquear a anonima poderia
-# impedir o convidado de abrir).
-# Com a leitura das paginas: a extensao do WLFS nao roda no convidado nem na
-# anonima, entao as duas fecham e o aluno usa o perfil que se apaga.
+# Conta de aluno: Chrome e Edge so no modo convidado (BrowserGuestModeEnforced,
+# politica oficial dos dois; o Edge segue a partir da versao 147). Fechou a
+# janela, nao fica historico, senha, login nem aba de ninguem. O perfil que
+# se apaga ao fechar (ForceEphemeralProfiles) fica junto, para o Edge mais
+# antigo. As listas de bloqueio e a pausa do YouTube (politicas do
+# computador) valem no convidado tambem. A anonima fica como esta: dentro do
+# convidado e a mesma coisa, e trancar a anonima pode impedir o convidado.
 function Set-WLNavegadorConvidado {
     param([string]$Raiz, [hashtable]$Cfg, [hashtable]$Cofre)
     if (-not $Cfg.NavegadorSoConvidado) { return }
-    $lendo = Test-WLLeituraDePaginas $Cfg
     foreach ($n in $Script:WL_Navegadores) {
         Set-WLManagedValue $Raiz $n.Chave $n.NovoPerfil 'DWord' 0 $Cofre
         Set-WLManagedValue $Raiz $n.Chave 'ForceEphemeralProfiles' 'DWord' 1 $Cofre
-        if ($lendo) {
-            Set-WLManagedValue $Raiz $n.Chave 'BrowserGuestModeEnabled' 'DWord' 0 $Cofre
-            Undo-WLManagedValue $Raiz $n.Chave 'BrowserGuestModeEnforced' $Cofre
-            Set-WLManagedValue $Raiz $n.Chave $n.Anonima 'DWord' 1 $Cofre
-        } else {
-            Set-WLManagedValue $Raiz $n.Chave 'BrowserGuestModeEnabled' 'DWord' 1 $Cofre
-            Set-WLManagedValue $Raiz $n.Chave 'BrowserGuestModeEnforced' 'DWord' 1 $Cofre
-            Undo-WLManagedValue $Raiz $n.Chave $n.Anonima $Cofre
-        }
+        Set-WLManagedValue $Raiz $n.Chave 'BrowserGuestModeEnabled' 'DWord' 1 $Cofre
+        Set-WLManagedValue $Raiz $n.Chave 'BrowserGuestModeEnforced' 'DWord' 1 $Cofre
     }
 }
 
-# Linha do VERIFICAR: as contas novas (perfil padrao) nascem com o navegador
-# que apaga tudo ao fechar (e, sem a leitura das paginas, so convidado)?
+# Linha do VERIFICAR: as contas novas (perfil padrao) nascem so com o convidado?
 function Test-WLConvidadoNasContasNovas {
-    param([hashtable]$Cfg)
     if (-not (Test-WLCofre 'usuario-padrao')) { return $false }
     $c = Get-WLCofre 'usuario-padrao'
-    $lendo = $Cfg -and (Test-WLLeituraDePaginas $Cfg)
     foreach ($n in $Script:WL_Navegadores) {
-        if (-not $c.ContainsKey("$($n.Chave)|ForceEphemeralProfiles")) { return $false }
-        if ($lendo) { if (-not $c.ContainsKey("$($n.Chave)|$($n.Anonima)")) { return $false } }
-        elseif (-not $c.ContainsKey("$($n.Chave)|BrowserGuestModeEnforced")) { return $false }
+        foreach ($v in @('ForceEphemeralProfiles', 'BrowserGuestModeEnforced')) {
+            if (-not $c.ContainsKey("$($n.Chave)|$v")) { return $false }
+        }
     }
     return $true
 }

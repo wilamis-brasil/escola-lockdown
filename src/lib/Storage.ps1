@@ -101,7 +101,7 @@ function Save-WLState { param([hashtable]$Estado) Write-WLJson $Script:WL_StateF
 # Campos que versoes antigas gravavam no estado e que mudaram de lugar.
 function Update-WLEstadoAntigo {
     param([hashtable]$Estado)
-    # 2.2.0: a pausa dos Shorts ficava no estado geral (hoje: shorts.json)
+    # 2.2.0: a pausa dos Shorts ficava no estado geral (hoje: pausa-youtube.json)
     if ($Estado.ContainsKey('ShortsAte')) { $Estado.Remove('ShortsAte') }
 }
 

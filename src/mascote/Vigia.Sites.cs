@@ -76,7 +76,7 @@ namespace WLFS
                 seq.Interval = 11000;
                 if (passo == 0) { Abrir(Humor.Nao, TextoNao()); }
                 else if (passo == 1) { Abrir(Humor.Feliz, TextoFeliz()); }
-                else if (passo == 2) { Abrir(Humor.Triste, TextoAvisoShorts()); }
+                else if (passo == 2) { Abrir(Humor.Triste, TextoAvisoYouTube()); }
                 else if (passo == 3) { Abrir(Humor.Triste, TextoTriste(DateTime.Now.AddMinutes(minutosPausa), true)); }
                 else if (passo == 4) { Abrir(Humor.Feliz, TextoLimpeza(true)); }
                 else if (passo == 5) { Abrir(Humor.Feliz, TextoLimpeza(false)); }
@@ -105,7 +105,7 @@ namespace WLFS
                 sb.AppendLine("Programa: " + Application.ExecutablePath);
                 sb.AppendLine("Sites de jogo lidos (jogos.txt): " + jogos.Count);
                 sb.AppendLine("Buscas proibidas (palavras.txt): " + termos.Total + ", sites sempre liberados (permitidos.txt): " + permitidos.Count);
-                sb.AppendLine(string.Format("Tempos (mascote.ini): Shorts {0} min, pausa {1} min, Seduc {2} min, Shorts sempre bloqueados: {3}", minutosShorts, minutosPausa, minutosSeduc, shortsSempre ? "sim" : "nao"));
+                sb.AppendLine(string.Format("Tempos (mascote.ini): YouTube {0} min, pausa {1} min, Seduc {2} min, Shorts sempre bloqueados: {3}", minutosYouTube, minutosPausa, minutosSeduc, shortsSempre ? "sim" : "nao"));
                 sb.AppendLine("Mascote normal aberto nesta conta: " + (OutroMascoteNaSessao() ? "sim" : "NAO (sem ele nenhum pop-up aparece)"));
                 sb.AppendLine();
                 for (int i = 0; i < 6; i++)
@@ -149,7 +149,8 @@ namespace WLFS
                 Termos.Achado site = barraComFoco ? null : SiteDeJogo(host, caminho);
                 string oque = barraComFoco ? (EhJogo(host) ? "JOGO: mostraria o pop-up" : "barra com o foco: so o aviso de jogo vale")
                     : EhSeduc(host) ? "site da Seduc (conta os 30 min)"
-                    : EhShorts(host, caminho) ? (shortsSempre ? "Shorts BLOQUEADOS: fecharia o navegador" : "Shorts (conta o limite)")
+                    : shortsSempre && EhShorts(host, caminho) ? "Shorts BLOQUEADOS: fecharia a aba"
+                    : EhYouTube(host) && pausaAte > DateTime.Now ? "YouTube EM PAUSA: fecharia a aba
                     : busca != null ? "BUSCA DE JOGO: fecharia a aba (" + Motivo(busca) + ")"
                     : EhJogo(host) ? "JOGO: mostraria o pop-up"
                     : site != null ? "CARA DE SITE DE JOGO: fecharia a aba (" + Motivo(site) + ")"
@@ -190,8 +191,8 @@ namespace WLFS
                     string k = linha.Substring(0, i).Trim();
                     int v;
                     if (!int.TryParse(linha.Substring(i + 1).Trim(), out v)) { continue; }
-                    if (k == "Shorts" && v >= 0 && v <= MAX_MINUTOS) { minutosShorts = v; }
-                    else if (k == "Pausa" && v >= 5 && v <= MAX_PAUSA_MIN) { minutosPausa = v; }
+                    if (k == "YouTube" && v >= 0 && v <= MAX_PAUSA_MIN) { minutosYouTube = v; }
+                    else if (k == "Pausa" && v >= 1 && v <= MAX_MINUTOS) { minutosPausa = v; }
                     else if (k == "Seduc" && v >= 5 && v <= MAX_MINUTOS) { minutosSeduc = v; }
                     else if (k == "ShortsSempre") { shortsSempre = (v == 1); }
                     else if (k == "Teclado") { teclado = (v == 1); }
@@ -271,15 +272,15 @@ namespace WLFS
                 {
                     if (k == null) { return; }
                     seducSeg = LerInt(k, "SeducSeg");
-                    shortsSeg = LerInt(k, "ShortsSeg");
+                    youtubeSeg = LerInt(k, "YouTubeSeg");
                     ultimoParabens = LerData(k, "UltimoParabens");
-                    ultimoShorts = LerData(k, "UltimoShorts");
+                    ultimoYouTube = LerData(k, "UltimoYouTube");
                     pausaAte = LerData(k, "PausaAte");
                 }
             }
             catch (Exception erroContornado) { Falhas.Contornado("LerEstado", erroContornado); }
             if (seducSeg < 0 || seducSeg > minutosSeduc * 60) { seducSeg = 0; }
-            if (shortsSeg < 0 || shortsSeg > MAX_MINUTOS * 60) { shortsSeg = 0; }
+            if (youtubeSeg < 0 || youtubeSeg > MAX_PAUSA_MIN * 60) { youtubeSeg = 0; }
             if (pausaAte > DateTime.Now.AddMinutes(minutosPausa)) { pausaAte = DateTime.MinValue; }
         }
 
@@ -305,9 +306,9 @@ namespace WLFS
                 using (RegistryKey k = Registry.CurrentUser.CreateSubKey(CHAVE))
                 {
                     k.SetValue("SeducSeg", seducSeg, RegistryValueKind.DWord);
-                    k.SetValue("ShortsSeg", shortsSeg, RegistryValueKind.DWord);
+                    k.SetValue("YouTubeSeg", youtubeSeg, RegistryValueKind.DWord);
                     k.SetValue("UltimoParabens", ultimoParabens.Ticks.ToString(), RegistryValueKind.String);
-                    k.SetValue("UltimoShorts", ultimoShorts.Ticks.ToString(), RegistryValueKind.String);
+                    k.SetValue("UltimoYouTube", ultimoYouTube.Ticks.ToString(), RegistryValueKind.String);
                     k.SetValue("PausaAte", pausaAte.Ticks.ToString(), RegistryValueKind.String);
                 }
             }
@@ -316,7 +317,7 @@ namespace WLFS
             sujo = false;
         }
 
-        // O passo de 10 s conta o tempo (Seduc e Shorts) e segue o relogio do
+        // O passo de 10 s conta o tempo (Seduc e YouTube) e segue o relogio do
         // processo, nao o do Windows (hora acertada nao para nem dispara a
         // contagem). Entre um passo e outro, site novo acorda o laco so para
         // ler o endereco: aviso de jogo e busca proibida saem na hora.
@@ -352,7 +353,7 @@ namespace WLFS
             }
         }
 
-        // contar: passo de 10 s (soma o tempo de Seduc e Shorts). Fora do
+        // contar: passo de 10 s (soma o tempo de Seduc e YouTube). Fora do
         // passo so os avisos que nao dependem de tempo.
         private void Volta(bool contar)
         {
@@ -394,55 +395,7 @@ namespace WLFS
                 }
                 return;
             }
-            if (EhShorts(host, caminho))
-            {
-                if (shortsSempre)
-                {
-                    // O link direto ja e barrado pelo navegador; isto pega o Short
-                    // aberto por dentro do YouTube, que a lista nao ve.
-                    FecharNavegador(ultimoNavegador);
-                    if ((agora - ultimoAvisoShorts).TotalSeconds >= PASSO * 2)
-                    {
-                        ultimoAvisoShorts = agora;
-                        Mostrar(Humor.Triste, TextoShortsBloqueados());
-                    }
-                    return;
-                }
-                if (pausaAte > agora)
-                {
-                    if ((agora - ultimoAvisoShorts).TotalSeconds >= REPETIR_AVISO_SEG)
-                    {
-                        ultimoAvisoShorts = agora;
-                        PedirPausa(); // de novo: se o primeiro pedido se perdeu, este vale
-                        Mostrar(Humor.Triste, TextoTriste(pausaAte, false));
-                    }
-                    return;
-                }
-                if (minutosShorts <= 0 || !contar) { return; }
-                if (ultimoShorts != DateTime.MinValue && (agora - ultimoShorts).TotalMinutes > SHORTS_ZERA_MIN) { shortsSeg = 0; avisouFechar = false; }
-                shortsSeg += PASSO;
-                ultimoShorts = agora;
-                sujo = true;
-                if (shortsSeg >= minutosShorts * 60)
-                {
-                    shortsSeg = 0;
-                    avisouFechar = false;
-                    pausaAte = agora.AddMinutes(minutosPausa);
-                    ultimoAvisoShorts = agora;
-                    PedirPausa();
-                    FecharNavegador(ultimoNavegador);
-                    Mostrar(Humor.Triste, TextoTriste(pausaAte, true));
-                    Salvar(agora);
-                }
-                else if (minutosShorts >= 2 && !avisouFechar && shortsSeg >= (minutosShorts - 1) * 60)
-                {
-                    // Um minuto antes: fechar o navegador fecha TODAS as abas
-                    // (ate uma prova da Seduc em outra aba), entao avisa antes.
-                    avisouFechar = true;
-                    Mostrar(Humor.Triste, TextoAvisoShorts());
-                }
-                return;
-            }
+            if (EhYouTube(host) && AvaliarYouTube(host, caminho, agora, contar)) { return; }
             Termos.Achado busca = PalavraNaBusca(caminho, termos);
             if (busca != null)
             {
@@ -468,6 +421,63 @@ namespace WLFS
         {
             if (EhSeduc(host) || EhPermitido(host, caminho, permitidos)) { return null; }
             return termos.Site(host, caminho);
+        }
+
+        // YouTube: Shorts sempre fechados (ShortsBloqueados) e uma pausa de
+        // minutosPausa depois de minutosYouTube minutos seguidos. A conta
+        // segue com o navegador atras de outra janela (video tocando) e zera
+        // depois de YOUTUBE_ZERA_MIN minutos longe. Quem bloqueia de verdade e
+        // a lista do navegador (tarefa "Pausa do YouTube", como SISTEMA); o
+        // mascote so pede, fecha a aba aberta e explica. Devolve true quando
+        // a pagina ja foi tratada; false deixa a pesquisa ("jogos" na busca
+        // do YouTube) ser avaliada como em qualquer site.
+        private bool AvaliarYouTube(string host, string caminho, DateTime agora, bool contar)
+        {
+            if (shortsSempre && EhShorts(host, caminho))
+            {
+                // O link direto ja e barrado pelo navegador; isto pega o Short
+                // aberto por dentro do YouTube, que a lista nao ve.
+                if (FecharPagina("shorts", agora) && (agora - ultimoAvisoYouTube).TotalSeconds >= PASSO * 2)
+                {
+                    ultimoAvisoYouTube = agora;
+                    Mostrar(Humor.Triste, TextoShortsBloqueados());
+                }
+                return true;
+            }
+            if (pausaAte > agora)
+            {
+                FecharPagina("youtube", agora);
+                if ((agora - ultimoAvisoYouTube).TotalSeconds >= REPETIR_AVISO_SEG)
+                {
+                    ultimoAvisoYouTube = agora;
+                    PedirPausa(); // de novo: se o primeiro pedido se perdeu, este vale
+                    Mostrar(Humor.Triste, TextoTriste(pausaAte, false));
+                }
+                return true;
+            }
+            if (minutosYouTube <= 0 || !contar) { return false; }
+            if (ultimoYouTube != DateTime.MinValue && (agora - ultimoYouTube).TotalMinutes > YOUTUBE_ZERA_MIN) { youtubeSeg = 0; avisouFechar = false; }
+            youtubeSeg += PASSO;
+            ultimoYouTube = agora;
+            sujo = true;
+            if (youtubeSeg >= minutosYouTube * 60)
+            {
+                youtubeSeg = 0;
+                avisouFechar = false;
+                pausaAte = agora.AddMinutes(minutosPausa);
+                ultimoAvisoYouTube = agora;
+                PedirPausa();
+                FecharPagina("youtube", agora);
+                Mostrar(Humor.Triste, TextoTriste(pausaAte, true));
+                Salvar(agora);
+                return true;
+            }
+            if (minutosYouTube >= 2 && !avisouFechar && youtubeSeg >= (minutosYouTube - 1) * 60)
+            {
+                avisouFechar = true;
+                Mostrar(Humor.Triste, TextoAvisoYouTube());
+            }
+            return false;
         }
 
         private void FecharSite(string host, Termos.Achado site, DateTime agora)
@@ -605,9 +615,9 @@ namespace WLFS
         private string[] TextoTriste(DateTime ate, bool fechou)
         {
             string linha = fechou
-                ? string.Format("Deu {0} minutos rolando o dedo, ent\u00e3o fechei o navegador. Os Shorts voltam \u00e0s {1:HH:mm}.", minutosShorts, ate)
-                : string.Format("Os Shorts voltam \u00e0s {0:HH:mm}. O YouTube normal continua liberado.", ate);
-            return new string[] { "Shorts em pausa", Sorteia(FrasesTriste), linha, "triste" };
+                ? string.Format("Deu {0} minutos seguidos de YouTube, ent\u00e3o fechei a aba. Ele volta \u00e0s {1:HH:mm}.", minutosYouTube, ate)
+                : string.Format("O YouTube volta \u00e0s {0:HH:mm}.", ate);
+            return new string[] { "YouTube em pausa", Sorteia(FrasesTriste), linha, "triste" };
         }
 
         private string[] TextoShortsBloqueados()
@@ -615,17 +625,17 @@ namespace WLFS
             return new string[] {
                 "Shorts bloqueados",
                 Sorteia(FrasesTriste),
-                "Shorts n\u00e3o abrem no notebook da escola, ent\u00e3o fechei o " + Navegador() + ". O YouTube normal continua liberado.",
+                "Shorts n\u00e3o abrem no notebook da escola, ent\u00e3o fechei a aba. O YouTube normal continua liberado.",
                 "shorts"
             };
         }
 
-        private string[] TextoAvisoShorts()
+        private string[] TextoAvisoYouTube()
         {
             return new string[] {
                 "Falta 1 minuto",
-                "\u00daltimo minuto de Shorts. Se despede direito.",
-                "Mais 1 minuto e o " + Navegador() + " fecha. Salve o que estiver nas outras abas.",
+                "\u00daltimo minuto de YouTube. Se despede direito.",
+                string.Format("Mais 1 minuto e o YouTube para por {0} minutos.", minutosPausa),
                 "aviso"
             };
         }

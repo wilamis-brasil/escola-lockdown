@@ -123,6 +123,8 @@ function Copy-WLPayload {
     # Pasta de versao antiga que saiu do pacote (2.0.0: extensao do mascote)
     Remove-WLTreeNoFollow (Join-Path $Script:WL_Root 'extensao-mascote')
     Remove-Item -LiteralPath (Join-Path $Script:WL_Root 'DESINSTALAR.bat') -Force -ErrorAction SilentlyContinue
+    # Ate a 3.4 a pausa era so dos Shorts (estado e trava com outro nome)
+    foreach ($arq in @('shorts.json', 'shorts.lock')) { Remove-Item -LiteralPath (Join-Path $Script:WL_Root $arq) -Force -ErrorAction SilentlyContinue }
     Get-ChildItem -LiteralPath $Script:WL_Root -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
     Set-WLFolderAcl
     Write-WLLog "Arquivos copiados para $($Script:WL_Root)." 'OK'

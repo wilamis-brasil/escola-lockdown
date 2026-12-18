@@ -29,10 +29,10 @@ namespace WLFS
         private const ushort EVENTO_INFORMACAO = 4;      // EVENTLOG_INFORMATION_TYPE
         private const string CHROME = "chrome";
         private const string EDGE = "msedge";
-        private const int MAX_MINUTOS = 240;             // maior valor aceito no mascote.ini (Shorts e Seduc)
+        private const int MAX_MINUTOS = 240;             // maior valor aceito no mascote.ini (pausa e Seduc)
         private const int MAX_PAUSA_MIN = 480;
         private const int REPETIR_AVISO_SEG = 120;       // o mesmo aviso no maximo a cada 2 minutos
-        private const int SHORTS_ZERA_MIN = 30;          // 30 minutos longe dos Shorts zera a contagem
+        private const int YOUTUBE_ZERA_MIN = 10;         // 10 minutos longe do YouTube zera a contagem
         private const int SALVAR_SEG = 60;               // estado gravado no registro no maximo a cada minuto
         private const int REPROCURAR_BARRA_MAX_SEG = 60; // barra de endereco nao achada: tenta de novo em 2, 4, 8... ate 60 s
         private const int ASSENTAR_MS = 300;             // site novo: espera o navegador trocar o endereco antes de ler
@@ -51,23 +51,23 @@ namespace WLFS
         private Control ponte;
         private Popup aberto;
 
-        private int minutosShorts = 10;
-        private int minutosPausa = 60;
+        private int minutosYouTube = 60;
+        private int minutosPausa = 10;
         private int minutosSeduc = 30;
-        private bool shortsSempre = false;   // Shorts bloqueados o tempo todo: fecha o navegador na hora
+        private bool shortsSempre = false;   // Shorts bloqueados o tempo todo: fecha a aba na hora
         private bool teclado = false;        // Num Lock sempre desligado e touchpad sempre ligado (EvitarBagunca)
 
         // Estado (so a thread de fundo mexe)
         private int seducSeg;
         private DateTime ultimoParabens = DateTime.MinValue;
-        private int shortsSeg;
-        private DateTime ultimoShorts = DateTime.MinValue;
+        private int youtubeSeg;
+        private DateTime ultimoYouTube = DateTime.MinValue;
         private DateTime pausaAte = DateTime.MinValue;
         private DateTime ultimoSalvo = DateTime.MinValue;
         private bool sujo;
         private string ultimoJogo = "";
         private DateTime ultimoAvisoJogo = DateTime.MinValue;
-        private DateTime ultimoAvisoShorts = DateTime.MinValue;
+        private DateTime ultimoAvisoYouTube = DateTime.MinValue;
         private DateTime ultimoAvisoPalavra = DateTime.MinValue;
         private string ultimoSite = "";
         private DateTime ultimoAvisoSite = DateTime.MinValue;

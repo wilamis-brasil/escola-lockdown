@@ -288,35 +288,36 @@ $r = Invoke-Passo 'Raio-X de memoria' { Invoke-Instalado 'RaioX' }
 Confere 'Raio-X termina com codigo 0' ($r.Codigo -eq 0) "codigo $($r.Codigo)"
 Confere 'Raio-X grava a lista' (Test-Path -LiteralPath (Join-Path $raiz 'Logs\raio-x.txt'))
 
-# --- Mascote: programa compilado na instalacao e pausa dos Shorts
+# --- Mascote: programa compilado na instalacao e pausa do YouTube
 $exeMascote = Join-Path $env:ProgramFiles 'WLFS\Mascote.exe'
 Confere 'programa do mascote compilado e instalado' (Test-Path -LiteralPath $exeMascote)
 foreach ($n in @('jogos.txt', 'mascote.ini')) {
     Confere "mascote tem $n" (Test-Path -LiteralPath (Join-Path $env:ProgramFiles "WLFS\$n"))
 }
-foreach ($t in @('Mascote do PROATI', 'Pausa dos Shorts')) {
+foreach ($t in @('Mascote do PROATI', 'Pausa do YouTube')) {
     Confere "tarefa $t criada" ($null -ne (Get-ScheduledTask -TaskPath '\WLFS\' -TaskName $t -ErrorAction SilentlyContinue))
 }
 $xMascote = [string](Export-ScheduledTask -TaskPath '\WLFS\' -TaskName 'Mascote do PROATI' -ErrorAction SilentlyContinue)
 Confere 'mascote abre na hora em que a conta entra' ($xMascote -and $xMascote -notmatch '<Delay>')
 Confere 'mascote com prioridade 5 (disco em prioridade normal)' ($xMascote -match '<Priority>5</Priority>')
 $listaAntes = Get-ListaChrome
-# O pacote vem com ShortsBloqueados = $true: Shorts sempre na lista, sem pausa
+# O pacote vem com ShortsBloqueados = $true: Shorts sempre na lista
 Confere 'Shorts sempre na lista do Chrome' ($listaAntes -contains 'youtube.com/shorts')
-$r = Invoke-Passo 'Pausa dos Shorts (pedido do mascote)' { Invoke-Instalado 'Shorts' -Pedido }
-Confere 'pausa dos Shorts termina com codigo 0' ($r.Codigo -eq 0) "codigo $($r.Codigo)"
+Confere 'YouTube fora da lista antes da pausa' ($listaAntes -notcontains 'www.youtube.com')
+$r = Invoke-Passo 'Pausa do YouTube (pedido do mascote)' { Invoke-Instalado 'Pausa' -Pedido }
+Confere 'pausa do YouTube termina com codigo 0' ($r.Codigo -eq 0) "codigo $($r.Codigo)"
 $listaPausa = Get-ListaChrome
-Confere 'pedido de pausa nao muda a lista do Chrome' (($listaPausa -join '|') -eq ($listaAntes -join '|')) "$($listaAntes.Count) -> $($listaPausa.Count)"
-Confere 'pedido de pausa nao agenda liberacao' ($null -eq (Get-ScheduledTask -TaskPath '\WLFS\' -TaskName 'Liberar os Shorts' -ErrorAction SilentlyContinue))
+Confere-Igual 'pedido de pausa poe o YouTube no fim da lista do Chrome' ((@($listaAntes) + @('youtube.com', 'www.youtube.com', 'm.youtube.com')) -join '|') ($listaPausa -join '|')
+Confere 'pedido de pausa agenda o fim' ($null -ne (Get-ScheduledTask -TaskPath '\WLFS\' -TaskName 'Fim da pausa do YouTube' -ErrorAction SilentlyContinue))
 $r = Invoke-Passo 'Aplicar durante a pausa' { Invoke-Instalado 'Aplicar' }
-Confere 'Aplicar durante a pausa mantem os Shorts bloqueados' (((Get-ListaChrome) -join '|') -eq ($listaPausa -join '|'))
-# Pausa vencida: a hora marcada vai para o passado e a liberacao roda
-$arqPausa = Join-Path $raiz 'shorts.json'
-[IO.File]::WriteAllText($arqPausa, (@{ ShortsAte = (Get-Date).AddMinutes(-1).ToUniversalTime().ToString('o') } | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
-$r = Invoke-Passo 'Liberar os Shorts' { Invoke-Instalado 'Shorts' }
-Confere 'liberar os Shorts termina com codigo 0' ($r.Codigo -eq 0) "codigo $($r.Codigo)"
+Confere 'Aplicar durante a pausa mantem o YouTube bloqueado' (((Get-ListaChrome) -join '|') -eq ($listaPausa -join '|'))
+# Pausa vencida: a hora marcada vai para o passado e o fim da pausa roda
+$arqPausa = Join-Path $raiz 'pausa-youtube.json'
+[IO.File]::WriteAllText($arqPausa, (@{ Ate = (Get-Date).AddMinutes(-1).ToUniversalTime().ToString('o') } | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
+$r = Invoke-Passo 'Fim da pausa do YouTube' { Invoke-Instalado 'Pausa' }
+Confere 'fim da pausa termina com codigo 0' ($r.Codigo -eq 0) "codigo $($r.Codigo)"
 Confere-Igual 'fim da pausa volta a lista do Chrome ao que era' ($listaAntes -join '|') ((Get-ListaChrome) -join '|')
-Confere 'fim da pausa apaga a tarefa de liberar' ($null -eq (Get-ScheduledTask -TaskPath '\WLFS\' -TaskName 'Liberar os Shorts' -ErrorAction SilentlyContinue))
+Confere 'fim da pausa apaga a tarefa de fim' ($null -eq (Get-ScheduledTask -TaskPath '\WLFS\' -TaskName 'Fim da pausa do YouTube' -ErrorAction SilentlyContinue))
 
 # --- Idempotencia: instalar de novo e reaplicar nao mudam nada
 $r = Invoke-Passo 'INSTALAR de novo' { Invoke-Bat 'INSTALAR.bat' }

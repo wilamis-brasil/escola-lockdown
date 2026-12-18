@@ -75,10 +75,8 @@ function Get-WLCamadaNavegadores {
     }
     $convidado = ''
     if ($Cfg.NavegadorSoConvidado) {
-        if (Test-WLConvidadoNasContasNovas $Cfg) {
-            if (Test-WLLeituraDePaginas $Cfg) { $convidado = ', alunos num perfil que se apaga ao fechar' }
-            else { $convidado = ', alunos so como convidado' }
-        } else { $falta += 'contas de aluno sem o navegador que se apaga ao fechar' }
+        if (Test-WLConvidadoNasContasNovas) { $convidado = ', alunos so como convidado' }
+        else { $falta += 'contas de aluno sem o modo convidado' }
     }
     if ($falta.Count) { return @('ruim', "NAO APLICADO POR COMPLETO: $($falta -join ', ') ($($partes -join ', '))") }
     $ssTexto = if ($Cfg.PesquisaSeguraGoogle) { ', SafeSearch ligado' } else { '' }
@@ -447,7 +445,7 @@ function Get-WLEstadoLinhas {
         } catch { Add-Linha 'IA do Windows' "nao deu para conferir: $($_.Exception.Message)" 'atencao' }
     }
     try {
-        $masc = Get-WLMascoteResumo $Cfg (Get-WLShortsEstado) $estado
+        $masc = Get-WLMascoteResumo $Cfg (Get-WLPausaEstado) $estado
         Add-Linha 'Mascote' $masc.Texto $masc.Tom
     } catch { Add-Linha 'Mascote' "nao deu para conferir: $($_.Exception.Message)" 'atencao' }
     try {

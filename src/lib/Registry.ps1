@@ -180,7 +180,7 @@ function Get-WLAssinaturaReg {
 
 function Get-WLAssinaturaLista {
     param([string[]]$Itens)
-    return 'LISTA|' + (@($Itens | Where-Object { $_ -ne 'youtube.com/shorts' }) -join "`n")
+    return 'LISTA|' + (@($Itens | Where-Object { $Script:WL_PausaUrls -notcontains $_ }) -join "`n")
 }
 
 function Set-WLEscrito {
@@ -360,7 +360,7 @@ function Set-WLManagedList {
         foreach ($n in ($nomes | Sort-Object { Get-WLOrdemDaLista $_ })) {
             $atuais += [string](Get-WLRegValue $Raiz $Chave $n).Dados
         }
-        # A pausa dos Shorts entra e sai da lista por fora (Sync-WLPausaShorts):
+        # A pausa do YouTube entra e sai da lista por fora (Sync-WLPausaDoYouTube):
         # fica fora da assinatura.
         $assinaturaFinal = Get-WLAssinaturaLista $final.ToArray()
         if (($atuais -join "`n") -ceq ($final.ToArray() -join "`n") -and $nomes.Count -eq $final.Count) {
@@ -484,16 +484,16 @@ function Repair-WLRegraPelaAssinatura {
     $tipo, $dados = $Assinatura -split '\|', 2
     New-WLRegKey $Raiz $chave $Cofre
     if ($nome -eq '*LISTA*') {
-        # Os Shorts ficam fora da assinatura (a pausa mexe neles por fora):
-        # se estavam na lista, continuam nela depois do conserto.
-        $tinhaShorts = $false
+        # A pausa do YouTube fica fora da assinatura (ela mexe na lista por
+        # fora): o que dela estava na lista continua depois do conserto.
+        $daPausa = New-Object System.Collections.Generic.List[string]
         foreach ($n in (Get-WLRegValueNames $Raiz $chave)) {
-            if ([string](Get-WLRegValue $Raiz $chave $n).Dados -eq 'youtube.com/shorts') { $tinhaShorts = $true }
+            $d = [string](Get-WLRegValue $Raiz $chave $n).Dados
+            if ($Script:WL_PausaUrls -contains $d) { $daPausa.Add($d) }
             Remove-WLRegValue $Raiz $chave $n
         }
         $i = 1
-        foreach ($v in @($dados -split "`n" | Where-Object { $_ })) { Set-WLRegValue $Raiz $chave ([string]$i) 'String' $v $Cofre; $i++ }
-        if ($tinhaShorts) { Set-WLRegValue $Raiz $chave ([string]$i) 'String' 'youtube.com/shorts' $Cofre }
+        foreach ($v in @(@($dados -split "`n" | Where-Object { $_ }) + $daPausa)) { Set-WLRegValue $Raiz $chave ([string]$i) 'String' $v $Cofre; $i++ }
         return
     }
     $valor = switch ($tipo) {

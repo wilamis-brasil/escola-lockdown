@@ -149,9 +149,9 @@ Describe 'Falhas pela metade e corridas (2.6.0)' {
         # A Aplicar do logon espera a trava (as travas da conta valem ja).
         $Script:WL_Modos.Aplicar.Espera | Should -BeGreaterThan 0
     }
-    It 'a Aplicar nao grava a lista dos navegadores se a pausa dos Shorts estiver gravando' {
+    It 'a Aplicar nao grava a lista dos navegadores se a pausa do YouTube estiver gravando' {
         $principal = [IO.File]::ReadAllText((Join-Path $Script:Src 'WLFS.ps1'))
-        $principal | Should -Match ([regex]::Escape('if ($travaShorts.Ocupado) { throw'))
+        $principal | Should -Match ([regex]::Escape('if ($travaDaPausa.Ocupado) { throw'))
     }
     It 'erro so do AppLocker nao trava a volta ao original do que foi desligado' {
         $principal = [IO.File]::ReadAllText((Join-Path $Script:Src 'WLFS.ps1'))
@@ -376,7 +376,7 @@ Describe 'Leitura das paginas (extensao)' {
         Mock Set-WLBuscaPadrao { }
         Mock Undo-WLManagedValue { }
         Mock Set-WLManagedList { $Script:Listas["$Chave"] = @($Valores) }
-        $Script:WL_ShortsAtivo = $false
+        $Script:WL_PausaAtiva = $false
         $l = [pscustomobject]@{ Bloqueados = @('a.com'); Permitidos = @() }
         $Script:HKLM = $Script:HKLMOriginal
         Set-WLBrowserPolicies (ConvertTo-WLConfig @{}) @{} $l

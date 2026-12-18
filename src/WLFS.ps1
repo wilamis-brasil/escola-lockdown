@@ -13,7 +13,7 @@
     Rede                versoes antigas (nao faz nada; a tarefa sai ao instalar)
     RaioX               raio-x de memoria (tarefa: 5 minutos depois de entrar)
     Perfis              apaga os perfis que nao ficam (tarefa: assim que o notebook liga)
-    Shorts              pausa dos Shorts (tarefas: pedido do mascote e fim da pausa)
+    Pausa               pausa do YouTube (tarefas: pedido do mascote e fim da pausa)
 .PARAMETER Simular
     Mostra o que faria, sem mudar nada.
 .NOTES
@@ -22,11 +22,11 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('Instalar', 'Aplicar', 'Manutencao', 'Limpar', 'Verificar', 'Desinstalar', 'Gerente', 'RelatorioAppLocker', 'Rede', 'RaioX', 'Shorts', 'Perfis', 'AppLockerMdm')]
+    [ValidateSet('Instalar', 'Aplicar', 'Manutencao', 'Limpar', 'Verificar', 'Desinstalar', 'Gerente', 'RelatorioAppLocker', 'Rede', 'RaioX', 'Pausa', 'Perfis', 'AppLockerMdm')]
     [string]$Modo,
     [string]$Origem,
     [switch]$Simular,
-    [switch]$Pedido,    # Shorts: o mascote pediu a pausa (sem isto, so confere se ela acabou)
+    [switch]$Pedido,    # Pausa: o mascote pediu a pausa (sem isto, so confere se ela acabou)
     [string]$Acao       # AppLockerMdm: Aplicar ou Tirar
 )
 
@@ -79,19 +79,19 @@ function Invoke-WLApplyAll {
         $listas = Get-WLSiteLists $Cfg (Join-Path $Pasta 'listas')
         # Mesma trava do pedido do mascote: a lista dos navegadores nunca e
         # gravada pelos dois ao mesmo tempo (o pedido leva poucos segundos).
-        $travaShorts = $null
+        $travaDaPausa = $null
         if (-not $Script:WL_Simular) {
-            $travaShorts = Enter-WLLock $Script:WL_Modos.Shorts.Trava $Script:WL_TravaShortsNaAplicar
-            if ($travaShorts.Ocupado) { throw 'a pausa dos Shorts esta gravando a lista dos navegadores; fica para a proxima execucao' }
+            $travaDaPausa = Enter-WLLock $Script:WL_Modos.Pausa.Trava $Script:WL_TravaDaPausaNaAplicar
+            if ($travaDaPausa.Ocupado) { throw 'a pausa do YouTube esta gravando a lista dos navegadores; fica para a proxima execucao' }
         }
         try {
-            $pausa = Get-WLShortsEstado
-            $tinhaPausa = [bool]$pausa['ShortsAte']
-            Sync-WLPausaShorts $Cfg $pausa $cofreMaquina (Get-WLBloqueadosDoNavegador $listas $Cfg)
-            if ($tinhaPausa -and -not $pausa['ShortsAte']) { Save-WLShortsEstado $pausa }
+            $pausa = Get-WLPausaEstado
+            $tinhaPausa = [bool]$pausa['Ate']
+            Sync-WLPausaDoYouTube $Cfg $pausa $cofreMaquina (Get-WLBloqueadosDoNavegador $listas $Cfg)
+            if ($tinhaPausa -and -not $pausa['Ate']) { Save-WLPausaEstado $pausa }
             Set-WLBrowserPolicies $Cfg $cofreMaquina $listas
         } finally {
-            Exit-WLLock $travaShorts
+            Exit-WLLock $travaDaPausa
         }
     }
     Invoke-WLEtapa 'Navegador padrao e barra de tarefas' { Set-WLChromePadrao $Cfg $cofreMaquina $Windows }
@@ -289,18 +289,18 @@ function Invoke-WLDesinstalar {
     Invoke-WLEtapa 'Voltar o AppLocker original' { Uninstall-WLAppLocker }
     Invoke-WLEtapa 'Tirar o AppLocker do canal MDM do Windows' { Uninstall-WLAppLockerMdm (Get-WLWindowsInfo) }
     Invoke-WLEtapa 'Voltar as politicas do computador e dos navegadores' {
-        # Um pedido de pausa dos Shorts que ja estava rodando termina antes:
-        # senao ele poria os Shorts de volta na lista depois de restaurada.
-        $travaShorts = $null
+        # Um pedido de pausa do YouTube que ja estava rodando termina antes:
+        # senao ele poria o YouTube de volta na lista depois de restaurada.
+        $travaDaPausa = $null
         if (-not $Script:WL_Simular) {
-            $travaShorts = Enter-WLLock $Script:WL_Modos.Shorts.Trava $Script:WL_Modos.Shorts.Espera
-            if ($travaShorts.Ocupado) { throw 'a pausa dos Shorts ainda esta gravando a lista dos navegadores; rode o desinstalador de novo em alguns minutos' }
+            $travaDaPausa = Enter-WLLock $Script:WL_Modos.Pausa.Trava $Script:WL_Modos.Pausa.Espera
+            if ($travaDaPausa.Ocupado) { throw 'a pausa do YouTube ainda esta gravando a lista dos navegadores; rode o desinstalador de novo em alguns minutos' }
         }
         try {
             $cofreMaquina = Get-WLCofre 'maquina'
             Restore-WLTarefasLeves $cofreMaquina
             Restore-WLManagedBackup $Script:HKLM $cofreMaquina
-        } finally { Exit-WLLock $travaShorts }
+        } finally { Exit-WLLock $travaDaPausa }
         if (-not $Script:WL_Simular) { try { Clear-DnsClientCache -ErrorAction Stop } catch { Write-WLFalhaIgnorada $_ 'Invoke-WLDesinstalar' } }  # o cache do DNS expira sozinho em minutos
         Remove-WLPadroesPasta
         Write-WLLog 'Politicas do computador e dos navegadores restauradas.' 'OK'
@@ -411,7 +411,7 @@ try {
         'Rede'        { Invoke-WLRede $cfg }
         'RaioX'       { $null = Invoke-WLRaioX }
         'Perfis'      { Invoke-WLAoLigar $cfg }
-        'Shorts'      { Invoke-WLShorts $cfg -Pedido:$Pedido }
+        'Pausa'       { Invoke-WLPausa $cfg -Pedido:$Pedido }
         'AppLockerMdm' {
             if ($Acao -notin @('Aplicar', 'Tirar')) { Write-WLLog "AppLockerMdm pede -Acao Aplicar ou Tirar (veio '$Acao')." 'ERRO'; exit 2 }
             $r = Sync-WLAppLockerMdm $Acao

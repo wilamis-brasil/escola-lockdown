@@ -14,8 +14,8 @@ $Script:HKLM         = 'HKEY_LOCAL_MACHINE'
 $Script:WL_ChaveChrome = 'SOFTWARE\Policies\Google\Chrome'
 $Script:WL_ChaveEdge   = 'SOFTWARE\Policies\Microsoft\Edge'
 $Script:WL_Navegadores = @(
-    @{ Nome = 'Chrome'; Chave = $Script:WL_ChaveChrome; NovoPerfil = 'BrowserAddPersonEnabled'; Anonima = 'IncognitoModeAvailability' }
-    @{ Nome = 'Edge';   Chave = $Script:WL_ChaveEdge;   NovoPerfil = 'BrowserAddProfileEnabled'; Anonima = 'InPrivateModeAvailability' }
+    @{ Nome = 'Chrome'; Chave = $Script:WL_ChaveChrome; NovoPerfil = 'BrowserAddPersonEnabled' }
+    @{ Nome = 'Edge';   Chave = $Script:WL_ChaveEdge;   NovoPerfil = 'BrowserAddProfileEnabled' }
 )
 
 # SISTEMA, Administradores e TrustedInstaller: os unicos donos aceitos para
@@ -44,10 +44,17 @@ $Script:WL_Modos = @{
     # Roda como SISTEMA a pedido do instalador, que segura a trava geral.
     AppLockerMdm       = @{ Automatico = $true;  Trava = $null;           Espera = 0;   Resumo = $false; Gestao = $false }
     # Trava propria: o pedido do mascote nao espera a manutencao
-    Shorts             = @{ Automatico = $true;  Trava = 'shorts.lock';   Espera = 300; Resumo = $false; Gestao = $false }
+    Pausa              = @{ Automatico = $true;  Trava = 'pausa.lock';    Espera = 300; Resumo = $false; Gestao = $false }
 }
-# A Aplicar pega a trava dos Shorts so para gravar a lista dos navegadores.
-$Script:WL_TravaShortsNaAplicar = 120
+# A Aplicar pega a trava da pausa so para gravar a lista dos navegadores.
+$Script:WL_TravaDaPausaNaAplicar = 120
+# O que a pausa do YouTube poe na lista de bloqueio. www. e m. sao mais
+# especificos que o youtube.com da lista de permitidos, e o navegador
+# obedece o mais especifico; youtube.com sozinho empataria e perderia.
+$Script:WL_PausaUrls = @('youtube.com', 'www.youtube.com', 'm.youtube.com')
+# Shorts sempre bloqueados (ShortsBloqueados): caminho mais longo que o
+# youtube.com dos permitidos, entao vence.
+$Script:WL_ShortsUrl = 'youtube.com/shorts'
 
 $Script:WL_Simular   = $false
 $Script:WL_Modo      = ''

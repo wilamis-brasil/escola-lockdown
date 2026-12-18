@@ -35,8 +35,8 @@ $Script:WL_ConfigRegras = [ordered]@{
     FiltroDeJogosNaBusca     = @{ Tipo = 'bool'; Padrao = $true }
     Mascote                  = @{ Tipo = 'bool'; Padrao = $true }
     LerPaginas               = @{ Tipo = 'bool'; Padrao = $true }
-    MinutosDeShorts          = @{ Tipo = 'inteiro'; Padrao = 10; Min = 0; Max = 240 }
-    MinutosSemShorts         = @{ Tipo = 'inteiro'; Padrao = 60; Min = 5; Max = 480 }
+    MinutosDeYouTube           = @{ Tipo = 'inteiro'; Padrao = 60; Min = 0; Max = 480 }
+    MinutosSemYouTube          = @{ Tipo = 'inteiro'; Padrao = 10; Min = 1; Max = 240 }
     PaginaCanvasNaTela         = @{ Tipo = 'inteiro'; Padrao = 40; Min = 10; Max = 100 }
     PaginaIframeNaTela         = @{ Tipo = 'inteiro'; Padrao = 25; Min = 10; Max = 100 }
     PaginaLinksDeJogo          = @{ Tipo = 'inteiro'; Padrao = 30; Min = 5; Max = 500 }
@@ -96,6 +96,8 @@ $Script:WL_ConfigChavesAntigas = [ordered]@{
     ExtensaoMascote = @{ Aviso = 'ExtensaoMascote nao existe mais (o mascote agora e um programa do Windows, ligado por Mascote = $true); a linha foi ignorada.' }
     BloquearAnonima = @{ NovaChave = 'NavegadorSoConvidado'; Aviso = 'BloquearAnonima agora se chama NavegadorSoConvidado (Chrome e Edge das contas de aluno so abrem como convidado); o valor foi aproveitado.' }
     DnsFiltro       = @{ Aviso = 'DnsFiltro nao existe mais: o WLFS nao troca o DNS (a rede da escola decide). A linha foi ignorada e um filtro antigo, se houver, sai.' }
+    MinutosDeShorts  = @{ Aviso = 'MinutosDeShorts nao existe mais: a pausa agora e do YouTube todo (MinutosDeYouTube, padrao 60). A linha foi ignorada.' }
+    MinutosSemShorts = @{ Aviso = 'MinutosSemShorts nao existe mais: a pausa agora e do YouTube todo (MinutosSemYouTube, padrao 10). A linha foi ignorada.' }
     DnsSemResposta  = @{ Aviso = 'DnsSemResposta nao existe mais: o WLFS nao troca o DNS. A linha foi ignorada.' }
     FiltroAdultoDNS = @{ NovaChave = 'FiltroAdulto'; Aviso = 'FiltroAdultoDNS agora se chama FiltroAdulto e nao usa mais DNS de fora (filtro do Chrome, SafeSearch e protecao do navegador); o valor foi aproveitado.' }
     DNSFiltroUrl    = @{ Aviso = 'DNSFiltroUrl nao existe mais: o navegador usa o DNS da rede. A linha foi ignorada.' }

@@ -1,4 +1,4 @@
-// Vigia do mascote: limpeza da conta, fechar o navegador depois dos Shorts,
+// Vigia do mascote: limpeza da conta, fechar o navegador,
 // endereco da janela da frente e pedido de pausa.
 
 using System;
@@ -39,10 +39,10 @@ namespace WLFS
             else if (fase == "limpando") { Mostrar(Humor.Feliz, TextoLimpeza(false)); }
         }
 
-        // ---- Fechar o navegador depois dos Shorts --------------------------------
+        // ---- Fechar o navegador ------------------------------------------------
 
         // Fecha o navegador (so desta sessao) e apaga as abas salvas, para o
-        // "restaurar abas" nao trazer os Shorts de volta.
+        // "restaurar abas" nao trazer a pagina de volta.
         private void FecharNavegador(string nome)
         {
             if (nome != CHROME && nome != EDGE) { return; }
@@ -105,12 +105,12 @@ namespace WLFS
 
         // Ultima janela de navegador que esteve na frente. A roda do mouse rola
         // uma janela de tras sem clicar nela: com outra janela na frente (um
-        // bloco de notas pequeno, por exemplo) os Shorts continuam contando
+        // bloco de notas pequeno, por exemplo) o YouTube continua contando
         // enquanto o navegador estiver aberto e nao minimizado.
         private IntPtr ultimaJanelaNav = IntPtr.Zero;
         private bool naFrente = false;   // o endereco lido e da janela da frente
         // A barra de endereco estava com o foco quando o endereco foi lido. O
-        // texto pode estar sendo digitado: nao conta tempo de Shorts nem da
+        // texto pode estar sendo digitado: nao conta tempo de YouTube nem da
         // Seduc. O aviso de jogo vale mesmo assim, porque na pagina de site
         // bloqueado o foco pode ficar na barra (o pop-up de jogo sumia ali).
         private bool barraComFoco = false;
@@ -314,9 +314,14 @@ namespace WLFS
                 || host == "cmsp.ip.tv" || host == "cmspweb.ip.tv";
         }
 
+        internal static bool EhYouTube(string host)
+        {
+            return host == "youtube.com" || host == "m.youtube.com";
+        }
+
         internal static bool EhShorts(string host, string caminho)
         {
-            if (host != "youtube.com" && host != "m.youtube.com") { return false; }
+            if (!EhYouTube(host)) { return false; }
             return caminho == "/shorts" || caminho.StartsWith("/shorts/", StringComparison.Ordinal) || caminho.StartsWith("/shorts?", StringComparison.Ordinal)
                 || caminho.StartsWith("/shorts#", StringComparison.Ordinal);
         }
@@ -351,7 +356,7 @@ namespace WLFS
             {
                 f = RegisterEventSource(null, FONTE_EVENTO);
                 if (f == IntPtr.Zero) { return; }
-                string texto = string.Format("Pausa dos Shorts pedida pelo mascote ({0} minutos de Shorts).", minutosShorts);
+                string texto = string.Format("Pausa do YouTube pedida pelo mascote ({0} minutos seguidos de YouTube).", minutosYouTube);
                 ReportEvent(f, EVENTO_INFORMACAO, 0, EVENTO_PAUSA, IntPtr.Zero, 1, 0, new string[] { texto }, IntPtr.Zero);
             }
             catch (Exception erroContornado) { Falhas.Contornado("PedirPausa", erroContornado); }

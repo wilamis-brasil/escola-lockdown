@@ -23,7 +23,7 @@ function Protect-WLRoot {
         $confiavel = -not (Test-WLReparsePoint $item)
         if ($confiavel) {
             $dono = $null
-            try { $dono = (Get-Acl -LiteralPath $r -ErrorAction Stop).GetOwner([Security.Principal.SecurityIdentifier]).Value } catch { }  # dono ilegivel = nao confiavel ($dono fica vazio)
+            try { $dono = (Get-Acl -LiteralPath $r -ErrorAction Stop).GetOwner([Security.Principal.SecurityIdentifier]).Value } catch { Write-WLFalhaIgnorada $_ 'Protect-WLRoot' }  # dono ilegivel = nao confiavel ($dono fica vazio)
             $confiavel = [bool]($dono -and (($Script:WL_SidsConfiaveis -contains $dono) -or ((Get-WLAdminSids) -contains $dono)))
         }
         if (-not $confiavel) {
@@ -167,7 +167,7 @@ function Test-WLPayloadIntegrity {
         $vistos[$rel] = $true
         if (-not $man.Arquivos.ContainsKey($rel)) { $mudancas += "novo: $rel"; continue }
         $h = $null
-        try { $h = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256 -ErrorAction Stop).Hash } catch { }  # ilegivel conta como mudado ($h vazio difere do manifesto)
+        try { $h = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256 -ErrorAction Stop).Hash } catch { Write-WLFalhaIgnorada $_ 'Test-WLPayloadIntegrity' }  # ilegivel conta como mudado ($h vazio difere do manifesto)
         if ($h -ne [string]$man.Arquivos[$rel]) { $mudancas += "alterado: $rel" }
     }
     foreach ($rel in $man.Arquivos.Keys) { if (-not $vistos.ContainsKey($rel)) { $mudancas += "faltando: $rel" } }

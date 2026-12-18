@@ -37,10 +37,20 @@ $Script:WL_ConfigRegras = [ordered]@{
     LerPaginas               = @{ Tipo = 'bool'; Padrao = $true }
     MinutosDeShorts          = @{ Tipo = 'inteiro'; Padrao = 10; Min = 0; Max = 240 }
     MinutosSemShorts         = @{ Tipo = 'inteiro'; Padrao = 60; Min = 5; Max = 480 }
+    PaginaCanvasNaTela         = @{ Tipo = 'inteiro'; Padrao = 40; Min = 10; Max = 100 }
+    PaginaIframeNaTela         = @{ Tipo = 'inteiro'; Padrao = 25; Min = 10; Max = 100 }
+    PaginaLinksDeJogo          = @{ Tipo = 'inteiro'; Padrao = 30; Min = 5; Max = 500 }
+    PaginaParteDeLinksDeJogo   = @{ Tipo = 'inteiro'; Padrao = 60; Min = 10; Max = 100 }
+    PaginaTeclasDeAndar        = @{ Tipo = 'inteiro'; Padrao = 40; Min = 10; Max = 1000 }
+    PaginaTeclasDiferentes     = @{ Tipo = 'inteiro'; Padrao = 2; Min = 1; Max = 8 }
+    PaginaTeclasSeguradas      = @{ Tipo = 'inteiro'; Padrao = 4; Min = 1; Max = 100 }
+    PaginaParteDeTeclasDeAndar = @{ Tipo = 'inteiro'; Padrao = 85; Min = 50; Max = 100 }
     ShortsBloqueados         = @{ Tipo = 'bool'; Padrao = $false }
     ExtensoesPermitidas      = @{ Tipo = 'textos'; Padrao = @(); Formato = '^[a-p]{32}$' }
     SalvarSenhasNoNavegador  = @{ Tipo = 'bool'; Padrao = $true }
     DiasEntreLimpezas        = @{ Tipo = 'inteiro'; Padrao = 5; Min = 1; Max = 365 }
+    LimparAoLigar            = @{ Tipo = 'bool'; Padrao = $false }
+    Automanutencao           = @{ Tipo = 'bool'; Padrao = $true }
     LimparNavegadores        = @{ Tipo = 'bool'; Padrao = $true }
     LimparTodasAsContas      = @{ Tipo = 'bool'; Padrao = $true }
     ApagarPerfisAoLigar      = @{ Tipo = 'bool'; Padrao = $false }

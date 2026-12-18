@@ -98,7 +98,7 @@ function Remove-WLChaveSeVazia {
         $vazia = ($k.ValueCount -eq 0 -and $k.SubKeyCount -eq 0)
         $k.Close(); $k = $null
         if ($vazia) { Remove-Item -LiteralPath $p -ErrorAction SilentlyContinue }
-    } catch { } finally { if ($k) { $k.Close() } }  # sem permissao: a chave vazia fica, sem efeito
+    } catch { Write-WLFalhaIgnorada $_ 'Remove-WLChaveSeVazia' } finally { if ($k) { $k.Close() } }  # sem permissao: a chave vazia fica, sem efeito
 }
 
 # O valor existe, e DWord e vale exatamente $Desejado?
@@ -445,10 +445,119 @@ function Register-WLManagedId {
     if ($Cofre -and $Cofre.ContainsKey('~aplicados')) { foreach ($i in $Ids) { $Cofre['~aplicados'][$i] = $true } }
 }
 
+# Le de volta, no registro, cada regra gravada nesta passada e compara com o
+# que foi gravado (assinatura em __escritos). Devolve os ids diferentes.
+# Regra cedida para a gestao nao conta (o valor dela e o da gestao).
+function Get-WLRegrasFaltando {
+    param([string]$Raiz, [hashtable]$Cofre, [hashtable]$Aplicados)
+    $faltam = New-Object System.Collections.Generic.List[string]
+    $escritos = $Cofre['__escritos']
+    if ($escritos -isnot [hashtable] -or $Script:WL_Simular) { return , $faltam }
+    $cedidos = @($Cofre['__cedidos'] | Where-Object { $_ })
+    foreach ($id in @($escritos.Keys)) {
+        if ($Aplicados -and -not $Aplicados.ContainsKey($id)) { continue }
+        if ($cedidos -contains $id) { continue }
+        if ([string]$escritos[$id] -cne (Get-WLAssinaturaAtual $Raiz $id)) { $faltam.Add($id) }
+    }
+    return , $faltam
+}
+
+function Get-WLAssinaturaAtual {
+    param([string]$Raiz, [string]$Id)
+    $partes = $Id -split '\|', 2
+    if ($partes[1] -eq '*LISTA*') {
+        $atuais = @()
+        $nomes = Get-WLRegValueNames $Raiz $partes[0]
+        foreach ($n in ($nomes | Sort-Object { Get-WLOrdemDaLista $_ })) { $atuais += [string](Get-WLRegValue $Raiz $partes[0] $n).Dados }
+        return (Get-WLAssinaturaLista $atuais)
+    }
+    $r = Get-WLRegValue $Raiz $partes[0] $partes[1]
+    if (-not $r.Existia) { return '' }
+    return (Get-WLAssinaturaReg ([string]$r.Tipo) $r.Dados)
+}
+
+# Regrava uma regra a partir da assinatura do que foi gravado (tipo|dados).
+function Repair-WLRegraPelaAssinatura {
+    param([string]$Raiz, [string]$Id, [string]$Assinatura, [hashtable]$Cofre)
+    $partes = $Id -split '\|', 2
+    $chave = $partes[0]; $nome = $partes[1]
+    $tipo, $dados = $Assinatura -split '\|', 2
+    New-WLRegKey $Raiz $chave $Cofre
+    if ($nome -eq '*LISTA*') {
+        # Os Shorts ficam fora da assinatura (a pausa mexe neles por fora):
+        # se estavam na lista, continuam nela depois do conserto.
+        $tinhaShorts = $false
+        foreach ($n in (Get-WLRegValueNames $Raiz $chave)) {
+            if ([string](Get-WLRegValue $Raiz $chave $n).Dados -eq 'youtube.com/shorts') { $tinhaShorts = $true }
+            Remove-WLRegValue $Raiz $chave $n
+        }
+        $i = 1
+        foreach ($v in @($dados -split "`n" | Where-Object { $_ })) { Set-WLRegValue $Raiz $chave ([string]$i) 'String' $v $Cofre; $i++ }
+        if ($tinhaShorts) { Set-WLRegValue $Raiz $chave ([string]$i) 'String' 'youtube.com/shorts' $Cofre }
+        return
+    }
+    $valor = switch ($tipo) {
+        'DWord'       { [int][long]$dados }
+        'QWord'       { [long]$dados }
+        'MultiString' { [string[]]@($dados -split "`n") }
+        default       { [string]$dados }
+    }
+    Set-WLRegValue $Raiz $chave $nome $tipo $valor $Cofre
+}
+
+# Conferencia obrigatoria: le de volta cada regra desta passada; o que nao
+# ficou e regravado e lido de novo, ate 3 voltas. O que ainda faltar vai para
+# o log como ERRO (com o nome da regra) e para o VERIFICAR. Numa conta, uma
+# politica que o computador define com outro valor vence a da conta: isso vai
+# para os conflitos (o WLFS nao sobrescreve a gestao).
+function Confirm-WLRegras {
+    param([string]$Raiz, [hashtable]$Cofre, [hashtable]$Aplicados)
+    if ($Script:WL_Simular -or -not $Aplicados) { return }
+    $escritos = $Cofre['__escritos']
+    if ($escritos -isnot [hashtable]) { return }
+    $conferidas = @($escritos.Keys | Where-Object { $Aplicados.ContainsKey($_) }).Count
+    $Script:WL_Conferencia.Regras += $conferidas
+    $faltam = Get-WLRegrasFaltando $Raiz $Cofre $Aplicados
+    for ($volta = 1; $volta -le 3 -and $faltam.Count -gt 0; $volta++) {
+        foreach ($id in $faltam) {
+            try {
+                Repair-WLRegraPelaAssinatura $Raiz $id ([string]$escritos[$id]) $Cofre
+                $Script:WL_Conferencia.Corrigidas++
+            } catch { Write-WLLog "Conferencia: nao consegui regravar $Raiz\$id : $($_.Exception.Message)" 'AVISO' }
+        }
+        Start-Sleep -Milliseconds (200 * $volta)
+        $faltam = Get-WLRegrasFaltando $Raiz $Cofre $Aplicados
+    }
+    foreach ($id in $faltam) {
+        $t = "$Raiz\$id"
+        if (-not $Script:WL_Conferencia.Faltando.Contains($t)) { $Script:WL_Conferencia.Faltando.Add($t) }
+    }
+    if ($faltam.Count) { Write-WLLog ("Conferencia: {0} regra(s) nao ficaram gravadas depois de 3 voltas: {1}" -f $faltam.Count, (($faltam | Select-Object -First 5) -join '; ')) 'ERRO' }
+    if ($Raiz -notlike "$($Script:HKLM)*") { Find-WLMaquinaVence $Raiz $Cofre $Aplicados }
+}
+
+# Politica de conta (HKCU) que o computador (HKLM) tambem define, com outro
+# valor: o Windows, o Chrome e o Edge usam a do computador.
+function Find-WLMaquinaVence {
+    param([string]$Raiz, [hashtable]$Cofre, [hashtable]$Aplicados)
+    foreach ($id in @($Cofre['__escritos'].Keys)) {
+        if (-not $Aplicados.ContainsKey($id)) { continue }
+        $partes = $id -split '\|', 2
+        if ($partes[1] -eq '*LISTA*' -or -not (Test-WLChaveDePolitica $partes[0])) { continue }
+        $m = Get-WLRegValue $Script:HKLM $partes[0] $partes[1]
+        if (-not $m.Existia) { continue }
+        $daMaquina = Get-WLAssinaturaReg ([string]$m.Tipo) $m.Dados
+        if ($daMaquina -cne [string]$Cofre['__escritos'][$id]) {
+            Add-WLConflito "$($partes[0])\$($partes[1])" ("computador: " + (@($m.Dados) -join ',') + ', vale o do computador') ([string]$Cofre['__escritos'][$id] -replace '^[^|]*\|', '')
+        }
+    }
+}
+
 function Complete-WLManagedRun {
     param([string]$Raiz, [hashtable]$Cofre)
     if (-not $Cofre.ContainsKey('~aplicados')) { return }
     $aplicados = $Cofre['~aplicados']
+    Confirm-WLRegras $Raiz $Cofre $aplicados
     $limpa = $Script:WL_Erros -eq [int]$Cofre['~errosAntes']
     $Cofre.Remove('~aplicados'); $Cofre.Remove('~errosAntes')
     if (-not $limpa) { return }
@@ -458,8 +567,49 @@ function Complete-WLManagedRun {
         try {
             Restore-WLManagedEntry $Raiz $id $Cofre[$id]
             $Cofre.Remove($id)
+            if ($Cofre['__escritos'] -is [hashtable]) { $Cofre['__escritos'].Remove($id) }
             Write-WLLog "Desligado no config: $id voltou ao valor original." 'INFO'
         } catch { Write-WLLog "Falha ao voltar $Raiz\$id : $($_.Exception.Message)" 'AVISO' }
+    }
+}
+
+# Ao ligar, antes de o aluno entrar: confere as regras de um cofre salvo
+# (as que o WLFS gravou e ainda controla) sem rodar a instalacao inteira.
+# Le cada uma de volta e regrava o que alguem mudou ou apagou.
+function Confirm-WLCofreSalvo {
+    param([string]$Raiz, [string]$Nome)
+    if ($Script:WL_Simular -or -not (Test-WLCofre $Nome)) { return }
+    $cofre = Get-WLCofre $Nome
+    if ($cofre['__escritos'] -isnot [hashtable]) { return }
+    $aplicados = @{}
+    foreach ($id in @($cofre['__escritos'].Keys)) { if ($cofre.ContainsKey($id)) { $aplicados[$id] = $true } }
+    # Politica que a gestao (Intune, GPO) mudou depois de nos: fica a da
+    # gestao, como na Aplicar. Aluno nao grava em Policies, entao quem mudou
+    # foi um administrador. Apagada, a trava volta (ninguem controla).
+    $cedeu = 0
+    foreach ($id in @($aplicados.Keys)) {
+        $partes = $id -split '\|', 2
+        if ($partes[1] -eq '*LISTA*') { continue }
+        $atual = Get-WLRegValue $Raiz $partes[0] $partes[1]
+        if (-not $atual.Existia) { continue }
+        $ass = Get-WLAssinaturaReg ([string]$atual.Tipo) $atual.Dados
+        if ($ass -ceq [string]$cofre['__escritos'][$id]) { continue }
+        $nosso = [string]$cofre['__escritos'][$id] -replace '^[^|]*\|', ''
+        if (Test-WLCedeAGestao $cofre $id $true $ass) {
+            Add-WLConflito "$($partes[0])\$($partes[1])" (@($atual.Dados) -join ',') $nosso
+            $aplicados.Remove($id); $cedeu++
+        }
+    }
+    $antes = $Script:WL_Conferencia.Corrigidas
+    Confirm-WLRegras $Raiz $cofre $aplicados
+    $corrigidas = $Script:WL_Conferencia.Corrigidas - $antes
+    if ($cedeu -gt 0) {
+        Save-WLCofre $Nome $cofre
+        Write-WLLog ("Conferencia ao ligar: {0} politica(s) mudada(s) pela gestao ficam como a gestao deixou (aparecem nos conflitos)." -f $cedeu) 'INFO'
+    }
+    if ($corrigidas -gt 0) {
+        Save-WLCofre $Nome $cofre
+        Write-WLLog ("Conferencia ao ligar: {0} regra(s) do computador tinham sido mudadas e foram regravadas." -f $corrigidas) 'OK'
     }
 }
 

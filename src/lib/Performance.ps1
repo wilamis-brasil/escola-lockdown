@@ -15,14 +15,14 @@ function Get-WLHardware {
         return [pscustomobject]$Estado.Hardware
     }
     $ram = 0; $ssd = $null; $nucleos = 0; $bateria = $false
-    try { $ram = [math]::Round((Get-CimInstance Win32_ComputerSystem -Property TotalPhysicalMemory -ErrorAction Stop).TotalPhysicalMemory / 1GB, 1) } catch { }  # sem WMI: 0 = desconhecido, vale o plano padrao
+    try { $ram = [math]::Round((Get-CimInstance Win32_ComputerSystem -Property TotalPhysicalMemory -ErrorAction Stop).TotalPhysicalMemory / 1GB, 1) } catch { Write-WLFalhaIgnorada $_ 'Get-WLHardware' }  # sem WMI: 0 = desconhecido, vale o plano padrao
     try {
         $disco = Get-Partition -DriveLetter $env:SystemDrive.Substring(0, 1) -ErrorAction Stop | Get-Disk -ErrorAction Stop
         $fisico = Get-PhysicalDisk -ErrorAction Stop | Where-Object { [string]$_.DeviceId -eq [string]$disco.Number } | Select-Object -First 1
         if ($fisico) { $ssd = switch ([string]$fisico.MediaType) { 'SSD' { $true } 'HDD' { $false } default { $null } } }
-    } catch { }  # sem dados do disco: $ssd fica desconhecido
-    try { $nucleos = [int](Get-CimInstance Win32_Processor -Property NumberOfLogicalProcessors -ErrorAction Stop | Measure-Object NumberOfLogicalProcessors -Sum).Sum } catch { }  # sem WMI: 0 = desconhecido
-    try { $bateria = @(Get-CimInstance Win32_Battery -ErrorAction Stop).Count -gt 0 } catch { }  # sem WMI: sem bateria
+    } catch { Write-WLFalhaIgnorada $_ 'Get-WLHardware' }  # sem dados do disco: $ssd fica desconhecido
+    try { $nucleos = [int](Get-CimInstance Win32_Processor -Property NumberOfLogicalProcessors -ErrorAction Stop | Measure-Object NumberOfLogicalProcessors -Sum).Sum } catch { Write-WLFalhaIgnorada $_ 'Get-WLHardware' }  # sem WMI: 0 = desconhecido
+    try { $bateria = @(Get-CimInstance Win32_Battery -ErrorAction Stop).Count -gt 0 } catch { Write-WLFalhaIgnorada $_ 'Get-WLHardware' }  # sem WMI: sem bateria
     # "Fraco": 4 GB de RAM ou menos, disco rigido (HD) ou 2 nucleos ou menos
     $fraco = (($ram -gt 0) -and ($ram -le 4.5)) -or ($ssd -eq $false) -or (($nucleos -gt 0) -and ($nucleos -le 2))
     $hw = @{ RamGB = $ram; SSD = $ssd; Nucleos = $nucleos; Bateria = $bateria; Fraco = $fraco; Lido = (Get-Date).ToString('o') }
@@ -613,7 +613,7 @@ function Restore-WLInicioDeAppsDaConta {
         $chave = "$($Script:WL_AppsInicioChave)\$item"
         $st = Get-WLRegValue $RaizClasses $chave 'State'
         if ($st.Existia -and [int]$st.Dados -eq 1) {
-            try { Set-WLRegValue $RaizClasses $chave 'State' 'DWord' 2 $null } catch { }  # valor protegido: o app so continua abrindo com a conta
+            try { Set-WLRegValue $RaizClasses $chave 'State' 'DWord' 2 $null } catch { Write-WLFalhaIgnorada $_ 'Restore-WLInicioDeAppsDaConta' }  # valor protegido: o app so continua abrindo com a conta
         }
     }
     $Cofre.Remove('__appsInicio')

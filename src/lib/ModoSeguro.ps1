@@ -29,7 +29,7 @@ function Get-WLTextoLiberadas {
 function Stop-WLTravaModoSeguro {
     $s = Get-Service -Name $Script:WL_TravaServico -ErrorAction SilentlyContinue
     if ($s -and $s.Status -ne 'Stopped') {
-        try { Stop-Service -Name $Script:WL_TravaServico -Force -ErrorAction Stop; $s.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(10)) } catch { }  # servico que nao para em 10 s para no reinicio; a desinstalacao segue
+        try { Stop-Service -Name $Script:WL_TravaServico -Force -ErrorAction Stop; $s.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(10)) } catch { Write-WLFalhaIgnorada $_ 'Stop-WLTravaModoSeguro' }  # servico que nao para em 10 s para no reinicio; a desinstalacao segue
     }
 }
 

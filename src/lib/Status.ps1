@@ -193,13 +193,13 @@ function Get-WLAntivirusLigado {
     try {
         $mp = Get-MpComputerStatus -ErrorAction Stop
         if ($mp.AntivirusEnabled -and $mp.RealTimeProtectionEnabled) { return [pscustomobject]@{ Ligado = $true; Texto = 'Microsoft Defender ligado' } }
-    } catch { }  # sem o modulo do Defender: tenta a Central de Seguranca abaixo
+    } catch { Write-WLFalhaIgnorada $_ 'Get-WLAntivirusLigado' }  # sem o modulo do Defender: tenta a Central de Seguranca abaixo
     try {
         foreach ($av in @(Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName 'AntiVirusProduct' -ErrorAction Stop)) {
             if (([int64]$av.productState -band 0x1000) -ne 0) { return [pscustomobject]@{ Ligado = $true; Texto = "$($av.displayName) ligado" } }
         }
         return [pscustomobject]@{ Ligado = $false; Texto = 'nenhum antivirus ligado' }
-    } catch { }  # sem a Central de Seguranca: cai no 'nao deu para conferir' abaixo
+    } catch { Write-WLFalhaIgnorada $_ 'Get-WLAntivirusLigado' }  # sem a Central de Seguranca: cai no 'nao deu para conferir' abaixo
     return [pscustomobject]@{ Ligado = $null; Texto = 'antivirus nao conferido' }
 }
 
@@ -221,14 +221,14 @@ function Get-WLCriptografia {
         $v = Get-BitLockerVolume -MountPoint $disco -ErrorAction Stop
         if ([string]$v.ProtectionStatus -eq 'On') { return [pscustomobject]@{ Ligado = $true; Texto = "disco $disco criptografado (BitLocker)" } }
         return [pscustomobject]@{ Ligado = $false; Texto = "disco $disco sem criptografia ativa (BitLocker $($v.VolumeStatus))" }
-    } catch { }  # sem o modulo BitLocker: tenta o WMI abaixo
+    } catch { Write-WLFalhaIgnorada $_ 'Get-WLCriptografia' }  # sem o modulo BitLocker: tenta o WMI abaixo
     try {
         $v = Get-CimInstance -Namespace 'root/cimv2/Security/MicrosoftVolumeEncryption' -ClassName 'Win32_EncryptableVolume' -Filter "DriveLetter='$disco'" -ErrorAction Stop | Select-Object -First 1
         if ($v) {
             if ([int]$v.ProtectionStatus -eq 1) { return [pscustomobject]@{ Ligado = $true; Texto = "disco $disco criptografado" } }
             return [pscustomobject]@{ Ligado = $false; Texto = "disco $disco sem criptografia ativa" }
         }
-    } catch { }  # sem WMI: cai no 'nao deu para conferir' abaixo
+    } catch { Write-WLFalhaIgnorada $_ 'Get-WLCriptografia' }  # sem WMI: cai no 'nao deu para conferir' abaixo
     return [pscustomobject]@{ Ligado = $null; Texto = 'criptografia do disco nao conferida' }
 }
 
@@ -494,7 +494,7 @@ function Get-WLEstadoLinhas {
     try {
         $mp = Get-MpComputerStatus -ErrorAction Stop
         Add-Linha 'Defender' ("protecao em tempo real {0} (o WLFS nao mexe no antivirus)" -f $(if ($mp.RealTimeProtectionEnabled) { 'ligada' } else { 'DESLIGADA' })) $(if ($mp.RealTimeProtectionEnabled) { 'ok' } else { 'atencao' })
-    } catch { }  # sem Defender (outro antivirus): a camada Protecao ja mostra
+    } catch { Write-WLFalhaIgnorada $_ 'Add-Linha' }  # sem Defender (outro antivirus): a camada Protecao ja mostra
     $alOk = [bool]($al -and $al.Regras -gt 0)
     foreach ($av in @(Get-WLAntivirus | Sort-Object Nome -Unique)) {
         Add-Linha 'Antivirus' $(if ($alOk) { "$($av.Nome): liberado no AppLocker e nunca tocado" } else { "$($av.Nome): nunca tocado pelo WLFS" })
@@ -503,6 +503,24 @@ function Get-WLEstadoLinhas {
         $pl = Get-WLProp $estado 'PerfisAoLigar'
         if ($pl) { Add-Linha 'Perfis ao ligar' ("ligado; na ultima vez que ligou ({0}) {1} perfil(is) apagado(s). Veja em Contas quem fica" -f (Format-WLData (Get-WLProp $pl 'Em')), (Get-WLProp $pl 'Apagados')) }
         else { Add-Linha 'Perfis ao ligar' 'ligado; roda na proxima vez que o notebook ligar. Veja em Contas quem fica' 'atencao' }
+    }
+    $nf = Get-WLProp $estado 'NavegadoresDeFabrica'
+    if ($Cfg.LimparNavegadores) {
+        if ($nf) {
+            $txt = "{0} conta(s) de aluno zerada(s) em {1}: {2} perfil(is) de navegador antes, {3} depois" -f (Get-WLProp $nf 'Contas'), (Format-WLData (Get-WLProp $nf 'Em')), (Get-WLProp $nf 'PerfisAntes'), (Get-WLProp $nf 'PerfisDepois')
+            Add-Linha 'Navegador de fabrica' $txt $(if ([int](Get-WLProp $nf 'PerfisDepois')) { 'atencao' } else { 'ok' })
+        } else { Add-Linha 'Navegador de fabrica' 'zerados nas contas de aluno na proxima vez que o notebook ligar' 'atencao' }
+    }
+    $cr = Get-WLProp $estado 'ConferenciaDeRegras'
+    if ($cr) {
+        $faltando = @(Get-WLProp $cr 'Faltando' | Where-Object { $_ })
+        $txt = "{0} regra(s) lidas de volta em {1}; {2} regravada(s)" -f (Get-WLProp $cr 'Regras'), (Format-WLData (Get-WLProp $cr 'Em')), (Get-WLProp $cr 'Corrigidas')
+        if ($faltando.Count) { Add-Linha 'Conferencia' ("$txt; {0} nao ficaram: {1}" -f $faltando.Count, (($faltando | Select-Object -First 3) -join '; ')) 'ruim' }
+        else { Add-Linha 'Conferencia' "$txt; todas no lugar" }
+    } else { Add-Linha 'Conferencia' 'roda na proxima aplicacao das regras' 'atencao' }
+    if ($Cfg.Automanutencao) {
+        $saude = Get-WLSaudeLinhas $estado
+        foreach ($l in $saude) { $linhas.Add($l) }
     }
     if ($estado.UltimosReparos) {
         $u = $estado.UltimosReparos
@@ -518,6 +536,39 @@ function Get-WLEstadoLinhas {
         Add-Linha 'Ultima execucao' $l1 $(if ($l1 -match ' 0 erro') { 'ok' } else { 'ruim' })
     }
 
+    return , $linhas
+}
+
+# Linhas da automanutencao (docs\AUTOMANUTENCAO.md): o resumo de cada
+# rodada e uma linha para cada item corrigido ou que precisa de tecnico,
+# com o que fazer.
+function Get-WLSaudeLinhas {
+    param($Estado)
+    $linhas = New-Object System.Collections.Generic.List[object]
+    $s = Get-WLProp $Estado 'Saude'
+    foreach ($r in @(@{ Chave = 'AoLigar'; Nome = 'ao ligar' }, @{ Chave = 'Diaria'; Nome = 'diaria' })) {
+        $rodada = if ($s) { Get-WLProp $s $r.Chave } else { $null }
+        if (-not $rodada) {
+            $linhas.Add([pscustomobject]@{ Rotulo = 'Automanutencao'; Valor = "$($r.Nome): roda na proxima vez"; Tom = 'atencao' })
+            continue
+        }
+        $itens = @(Get-WLProp $rodada 'Itens' | Where-Object { $_ })
+        $estados = @($itens | ForEach-Object { [string](Get-WLProp $_ 'Estado') })
+        $avisos = @($estados | Where-Object { $_ -eq 'aviso' }).Count
+        $corrigidos = @($estados | Where-Object { $_ -eq 'corrigido' }).Count
+        $semLeitura = @($estados | Where-Object { $_ -eq 'sem-leitura' }).Count
+        $txt = "{0} em {1}: {2} conferencia(s), {3} corrigida(s), {4} para o tecnico" -f $r.Nome, (Format-WLData (Get-WLProp $rodada 'Em')), $itens.Count, $corrigidos, $avisos
+        if ($semLeitura) { $txt += ", $semLeitura sem leitura" }
+        $linhas.Add([pscustomobject]@{ Rotulo = 'Automanutencao'; Valor = $txt; Tom = $(if ($avisos) { 'atencao' } else { 'ok' }) })
+        foreach ($i in $itens) {
+            $e = [string](Get-WLProp $i 'Estado')
+            if ($e -ne 'aviso' -and $e -ne 'corrigido') { continue }
+            $v = "{0}: {1}" -f (Get-WLProp $i 'Nome'), (Get-WLProp $i 'Detalhe')
+            if ($e -eq 'corrigido') { $v += ' (corrigido)' }
+            elseif (Get-WLProp $i 'Escala') { $v += ". Fazer: $(Get-WLProp $i 'Escala')" }
+            $linhas.Add([pscustomobject]@{ Rotulo = ''; Valor = $v; Tom = $(if ($e -eq 'aviso') { 'atencao' } else { 'ok' }) })
+        }
+    }
     return , $linhas
 }
 
@@ -556,9 +607,9 @@ function Get-WLContasLinhas {
     $contas = @()
     $excl = Get-WLExclusionInfo $Cfg $estado -SoLeitura
     $aoLigar = @{}
-    try { $aoLigar = Get-WLPerfisAoLigarPlano $Cfg $estado } catch { }  # so um extra do painel; as contas aparecem do mesmo jeito
+    try { $aoLigar = Get-WLPerfisAoLigarPlano $Cfg $estado } catch { Write-WLFalhaIgnorada $_ 'Get-WLContasLinhas' }  # so um extra do painel; as contas aparecem do mesmo jeito
     $papel = @{}
-    try { $papel = Get-WLPapelDasContas $Cfg $estado } catch { }      # idem: sem isso, a conta aparece como ALUNO
+    try { $papel = Get-WLPapelDasContas $Cfg $estado } catch { Write-WLFalhaIgnorada $_ 'Get-WLContasLinhas' }      # idem: sem isso, a conta aparece como ALUNO
     foreach ($p in (Get-WLUserProfiles)) {
         $aluno = Test-WLStudentProfile $p $excl
         $adm = Test-WLAdminProfile $p $excl

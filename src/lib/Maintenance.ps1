@@ -192,7 +192,7 @@ function Reset-WLStudentProfile {
             Add-WLParteDaLimpeza $partes 'Lixeira' (Clear-WLFolderContents $lixeira $baseLixeira -Confinado:($aberta -or (Test-WLContaAberta $Sid)))
         }
 
-        $dono = [pscustomobject]@{ Sid = $Sid; Caminho = $perfil; Pasta = [string]$Info.Pasta; Carregado = $aberta }
+        $dono = [pscustomobject]@{ Sid = $Sid; Caminho = $perfil; Pasta = [string]$Info.Pasta; Carregado = (Test-WLRegistroCarregado $Sid) }
         $inicio = Remove-WLInicioLixoDaConta $dono
         $atalhos = $null
         try { $atalhos = Remove-WLAtalhosDaConta $perfil $mapa $Cfg } catch { Write-WLLog "Atalhos de $($Info.Pasta) nao foram revisados: $($_.Exception.Message)" 'AVISO' }
@@ -222,12 +222,82 @@ function Reset-WLStudentProfile {
     }
 }
 
+# Perfis de navegador numa conta (pastas Default, Profile N e Guest Profile
+# do Chrome e do Edge). So conta, nao muda nada.
+function Get-WLPerfisDeNavegador {
+    param([string]$CaminhoDoPerfil)
+    $n = 0
+    foreach ($rel in @('AppData\Local\Google\Chrome\User Data', 'AppData\Local\Microsoft\Edge\User Data')) {
+        $ud = Join-Path $CaminhoDoPerfil $rel
+        if (-not (Test-Path -LiteralPath $ud)) { continue }
+        $n += @(Get-ChildItem -LiteralPath $ud -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(Default|Profile \d+|Guest Profile)$' }).Count
+    }
+    return $n
+}
+
+# Navegador de fabrica: os dados do Chrome, do Edge e dos outros navegadores
+# de cada conta de aluno deslogada saem inteiros (perfis, contas entradas no
+# navegador, historico, extensoes, cache). Sem perfil antigo, o Chrome abre
+# com um perfil novo que se apaga ao fechar. As regras ficam no registro, nao
+# nessas pastas, entao continuam valendo. Roda ao ligar, antes de o aluno
+# entrar, e na hora do INSTALAR.bat. Administrador e conta aberta: nunca.
+function Clear-WLNavegadoresDeFabrica {
+    param([hashtable]$Cfg, [hashtable]$Estado)
+    if (-not $Cfg.LimparNavegadores) { return }
+    $excl = Get-WLExclusionInfo $Cfg $Estado
+    $papel = Get-WLDecisoesPorSid $Cfg $excl
+    $contas = @(); $abertas = @(); $perfisAntes = 0; $sobrou = 0
+    foreach ($p in (Get-WLUserProfiles)) {
+        if (-not (Test-WLStudentProfile $p $excl) -or (Test-WLAdminProfile $p $excl)) { continue }
+        if (-not (Test-WLAlunoDeFabrica $papel[[string]$p.Sid])) { continue }
+        if (-not (Test-WLProfileRoot $p.Caminho)) { continue }
+        if (Test-WLContaAberta $p.Sid) { $abertas += $p.Pasta; continue }
+        $antes = Get-WLPerfisDeNavegador $p.Caminho
+        if ($Script:WL_Simular) { Write-WLLog "Zeraria os navegadores de $($p.Pasta) ($antes perfil(is) de navegador)." 'SIMULAR'; continue }
+        Stop-WLNavegadoresDaConta $p.Sid $p.Pasta
+        foreach ($rel in $Script:WL_PastasNavegadores) {
+            $r = Clear-WLFolderContents (Join-Path $p.Caminho $rel) $p.Caminho -RemoverPasta
+            $sobrou += $r.Restantes
+        }
+        $perfisAntes += $antes
+        $contas += $p.Pasta
+    }
+    $depois = 0
+    foreach ($p in (Get-WLUserProfiles)) { if ($contas -contains $p.Pasta) { $depois += Get-WLPerfisDeNavegador $p.Caminho } }
+    $Estado.NavegadoresDeFabrica = @{ Em = (Get-Date).ToString('o'); Contas = $contas.Count; PerfisAntes = $perfisAntes; PerfisDepois = $depois; Abertas = $abertas.Count }
+    if ($contas.Count) {
+        $msg = "Navegadores de fabrica em {0} conta(s) de aluno ({1}): {2} perfil(is) de navegador antes, {3} depois." -f $contas.Count, ($contas -join ', '), $perfisAntes, $depois
+        Write-WLLog $msg $(if ($depois -or $sobrou) { 'AVISO' } else { 'OK' })
+    }
+    if ($abertas.Count) { Write-WLLog ("Conta(s) aberta(s) agora ({0}): o navegador delas e zerado na proxima vez que o notebook ligar." -f ($abertas -join ', ')) 'INFO' }
+}
+
+# Quem volta de fabrica: a mesma regra dos "perfis ao ligar" (SID -> decisao).
+# So conta local de aluno e a conta da escola. Professor (EmailsQueFicam),
+# conta do Entra sem e-mail lido e conta sem nome ficam como estao: na
+# duvida, nada de um professor some. 3.4.0: o boot zerava os professores.
+function Get-WLDecisoesPorSid {
+    param([hashtable]$Cfg, $Exclusao)
+    $m = @{}
+    foreach ($d in (Select-WLPerfisAoLigar (Get-WLUserProfiles) $Cfg $Exclusao)) { $m[[string]$d.Perfil.Sid] = $d }
+    return $m
+}
+
+function Test-WLAlunoDeFabrica {
+    param($Decisao)
+    if (-not $Decisao) { return $false }
+    return ([bool]$Decisao.Apagar -or ([string]$Decisao.Motivo -like 'conta da escola*'))
+}
+
+# -AoLigar: limpeza de fabrica a cada vez que o notebook liga (LimparAoLigar),
+# so contas de aluno deslogadas; administrador segue os dias do config.
 function Invoke-WLProfileResets {
-    param([hashtable]$Cfg, [hashtable]$Estado, [switch]$Forcar)
+    param([hashtable]$Cfg, [hashtable]$Estado, [switch]$Forcar, [switch]$AoLigar)
     if (-not $Estado.Perfis) { return }
     $excl = Get-WLExclusionInfo $Cfg $Estado
     $perfis = @{}
     foreach ($p in (Get-WLUserProfiles)) { $perfis[$p.Sid] = $p }
+    $papel = Get-WLDecisoesPorSid $Cfg $excl
     $geral = [pscustomobject]@{ Perfis = 0; Arquivos = 0; Bytes = [long]0 }
     foreach ($sid in @($Estado.Perfis.Keys)) {
         $info = $Estado.Perfis[$sid]
@@ -240,14 +310,18 @@ function Invoke-WLProfileResets {
         if (-not (Test-WLStudentProfile $perfis[$sid] $excl)) { continue }   # ContasExcluidas: nunca
         # LimparTodasAsContas = $false: administrador nao e limpo.
         if (-not $Cfg.LimparTodasAsContas -and (Test-WLAdminProfile $perfis[$sid] $excl)) { continue }
-        $vencido = Test-WLDue $info.UltimaLimpeza ([int]$Cfg.DiasEntreLimpezas)
-        if (-not ($vencido -or $Forcar)) { continue }
-        Set-WLPasso "Limpeza do perfil $($info.Pasta)"
         # Administrador (PROATI) so e limpo deslogado e nunca perde programas.
         $aluno = -not (Test-WLAdminProfile $perfis[$sid] $excl)
+        # Professor nunca e limpo; ao ligar, so aluno e conta da escola
+        $d = $papel[[string]$sid]
+        if ($d -and ([string]$d.Motivo -like 'professor*')) { continue }
+        if ($AoLigar -and (-not $aluno -or -not (Test-WLAlunoDeFabrica $d) -or (Test-WLContaAberta $sid))) { continue }
+        $vencido = Test-WLDue $info.UltimaLimpeza ([int]$Cfg.DiasEntreLimpezas)
+        if (-not ($vencido -or $Forcar -or $AoLigar)) { continue }
+        Set-WLPasso "Limpeza do perfil $($info.Pasta)"
         $apps = $aluno -and [bool]$Cfg.RemoverAppsDaConta
         try {
-            $r = Reset-WLStudentProfile $sid $info $Cfg -ComContaAberta:$aluno -RemoverApps:$apps
+            $r = Reset-WLStudentProfile $sid $info $Cfg -ComContaAberta:($aluno -and -not $AoLigar) -RemoverApps:$apps
             if ($r) {
                 $geral.Perfis++; $geral.Arquivos += $r.Arquivos; $geral.Bytes += $r.Bytes
                 if (-not $Script:WL_Simular) {
@@ -274,7 +348,7 @@ function Test-WLPastaNoOneDrive {
     if ($Pasta -match '\\OneDrive') { return $true }
     foreach ($o in $OneDrive) {
         if (-not $o) { continue }
-        try { if (Test-WLInside ([IO.Path]::GetFullPath($Pasta).TrimEnd('\')) ([IO.Path]::GetFullPath($o).TrimEnd('\'))) { return $true } } catch { }  # caminho invalido: nao e OneDrive
+        try { if (Test-WLInside ([IO.Path]::GetFullPath($Pasta).TrimEnd('\')) ([IO.Path]::GetFullPath($o).TrimEnd('\'))) { return $true } } catch { Write-WLFalhaIgnorada $_ 'Test-WLPastaNoOneDrive' }  # caminho invalido: nao e OneDrive
     }
     return $false
 }
@@ -289,6 +363,10 @@ function Test-WLPastaNoOneDrive {
 # Nomes no C:\ que nunca sao tocados, seja de quem for.
 $Script:WL_RaizProtegida = '(?i)^(\$.*|Windows|Program Files|Program Files \(x86\)|ProgramData|Users|Recovery|PerfLogs|System Volume Information|Config\.Msi|Documents and Settings|Intel|AMD|NVIDIA|Drivers|ESD|inetpub|MSOCache|Boot|EFI|.*(onedrive|bluelab|intune|seduc|wlfs|escolalockdown|defender|microsoft).*)$'
 $Script:WL_PastasPublicas = @('Desktop', 'Documents', 'Downloads', 'Music', 'Pictures', 'Videos')
+# Em C:\ProgramData qualquer conta cria pastas (jogo "portatil", instalador
+# rodado pelo aluno). So sai o que tem um aluno como dono; o que a imagem, a
+# gestao, o fabricante e os programas de ensino criaram nunca sai.
+$Script:WL_ProgramDataProtegido = '(?i)^(Microsoft.*|Package Cache|Packages|regid\..*|USOShared|USOPrivate|ssh|SoftwareDistribution|Comms|Windows.*|Intel|AMD|NVIDIA|Realtek|Positivo.*|Multilaser.*|Lenovo|Dell|HP|Google|Adobe|Zoom|.*(onedrive|bluelab|blue lab|intune|seduc|secretaria|wlfs|escolalockdown|defender|teams|office|chrome|edge|lockdown|respondus).*)$'
 
 # O dono do item e uma conta comum (aluno, professor, conta da escola)?
 # Contas de usuario sao S-1-5-21-... (local/dominio) ou S-1-12-1-... (Entra
@@ -302,9 +380,10 @@ function Test-WLSidComum {
 }
 
 function Test-WLDonoComum {
-    param([string]$Caminho, [string[]]$AdminSids)
+    param([string]$Caminho, [string[]]$AdminSids, [string[]]$SoDonos = @())
     try { $sid = (Get-Acl -LiteralPath $Caminho -ErrorAction Stop).GetOwner([Security.Principal.SecurityIdentifier]).Value }
-    catch { return $false }
+    catch { return $false }   # sem dono legivel: na duvida, fica
+    if ($SoDonos.Count -and $SoDonos -notcontains $sid) { return $false }
     return (Test-WLSidComum $sid $AdminSids)
 }
 
@@ -312,7 +391,7 @@ function Test-WLDonoComum {
 # conta comum. Atalho de pasta: so o atalho sai, nunca o destino.
 # Devolve quantos itens sairam.
 function Remove-WLItensDeContasComuns {
-    param([string]$Pasta, [string[]]$AdminSids, [string]$Protegidos = '')
+    param([string]$Pasta, [string[]]$AdminSids, [string]$Protegidos = '', [string[]]$SoDonos = @())
     $n = 0
     if (-not (Test-Path -LiteralPath $Pasta)) { return 0 }
     $real = Get-WLCaminhoReal $Pasta
@@ -320,7 +399,7 @@ function Remove-WLItensDeContasComuns {
         if ($i.Name -ieq 'desktop.ini') { continue }
         if ($Protegidos -and $i.Name -match $Protegidos) { continue }
         if ($i.Attributes -band [IO.FileAttributes]::System) { continue }
-        if (-not (Test-WLDonoComum $i.FullName $AdminSids)) { continue }
+        if (-not (Test-WLDonoComum $i.FullName $AdminSids $SoDonos)) { continue }
         if ($Script:WL_Simular) { Write-WLLog "Apagaria $($i.FullName)" 'SIMULAR'; $n++; continue }
         if ($i.PSIsContainer -and -not (Test-WLReparsePoint $i)) {
             Remove-WLTreeNoFollow $i.FullName
@@ -330,10 +409,35 @@ function Remove-WLItensDeContasComuns {
     return $n
 }
 
+# Ao ligar (LimparAoLigar): o que as contas de ALUNO criaram fora do perfil
+# (na raiz do C:\ e nas pastas publicas) sai, como no dia da imagem. So
+# itens cujo dono e um aluno: o que veio com a imagem e o que administrador,
+# professor (EmailsQueFicam), BlueLab ou o sistema criaram nunca sai. Pastas
+# do Windows, da gestao, do OneDrive e da Seduc ficam (WL_RaizProtegida).
+function Remove-WLItensDosAlunosForaDoPerfil {
+    param([hashtable]$Cfg, [hashtable]$Estado)
+    if (-not $Cfg.LimparWindows) { return }
+    $admins = Get-WLAdminSids
+    if ($admins.Count -eq 0) { throw 'nao consegui ler o grupo Administradores; nada foi apagado fora dos perfis' }
+    $excl = Get-WLExclusionInfo $Cfg $Estado
+    $alunos = @()
+    foreach ($d in (Select-WLPerfisAoLigar (Get-WLUserProfiles) $Cfg $excl)) {
+        if (Test-WLAlunoDeFabrica $d) { $alunos += [string]$d.Perfil.Sid }
+    }
+    foreach ($s in @($Script:WL_SidsApagadosAoLigar)) { if ($s -and $alunos -notcontains $s) { $alunos += [string]$s } }
+    if ($alunos.Count -eq 0) { return }
+    $publica = if ($env:PUBLIC) { $env:PUBLIC } else { Join-Path $env:SystemDrive 'Users\Public' }
+    $itens = 0
+    foreach ($n in $Script:WL_PastasPublicas) { $itens += Remove-WLItensDeContasComuns (Join-Path $publica $n) ([string[]]$admins) '' ([string[]]$alunos) }
+    $itens += Remove-WLItensDeContasComuns ($env:SystemDrive + '\') ([string[]]$admins) $Script:WL_RaizProtegida ([string[]]$alunos)
+    if ($env:ProgramData) { $itens += Remove-WLItensDeContasComuns $env:ProgramData ([string[]]$admins) $Script:WL_ProgramDataProtegido ([string[]]$alunos) }
+    if ($itens) { Write-WLLog ("Fora dos perfis: {0} item(ns) criado(s) por contas de aluno apagado(s) em {1}, no {2}\ e em {3}." -f $itens, $publica, $env:SystemDrive, $env:ProgramData) 'OK' }
+}
+
 # Cache da Otimizacao de Entrega (pedacos de atualizacao trocados na rede).
 function Clear-WLCacheDeEntrega {
     if (-not $Script:WL_Simular -and (Get-Command Delete-DeliveryOptimizationCache -ErrorAction SilentlyContinue)) {
-        try { Delete-DeliveryOptimizationCache -Force -ErrorAction Stop | Out-Null } catch { }  # o Windows limpa esse cache sozinho depois
+        try { Delete-DeliveryOptimizationCache -Force -ErrorAction Stop | Out-Null } catch { Write-WLFalhaIgnorada $_ 'Clear-WLCacheDeEntrega' }  # o Windows limpa esse cache sozinho depois
     }
 }
 
@@ -416,7 +520,7 @@ function Invoke-WLWeeklyMaintenance {
         # O proprio Windows otimiza o disco quando o notebook esta ocioso;
         # garantimos que essa tarefa esteja ligada. No SSD o TRIM e rapido e
         # roda agora; desfragmentar HD fica so para quando o Windows estiver ocioso.
-        try { Enable-ScheduledTask -TaskPath '\Microsoft\Windows\Defrag\' -TaskName 'ScheduledDefrag' -ErrorAction Stop | Out-Null } catch { }  # imagem sem essa tarefa: o TRIM abaixo segue
+        try { Enable-ScheduledTask -TaskPath '\Microsoft\Windows\Defrag\' -TaskName 'ScheduledDefrag' -ErrorAction Stop | Out-Null } catch { Write-WLFalhaIgnorada $_ 'Invoke-WLWeeklyMaintenance' }  # imagem sem essa tarefa: o TRIM abaixo segue
         $letra = $env:SystemDrive.Substring(0, 1)
         if ($Hardware -and $Hardware.SSD -eq $true) {
             try {
@@ -505,7 +609,7 @@ function Stop-WLNavegadoresDaConta {
                 Stop-Process -Id ([int](Get-WLProp $pr 'ProcessId')) -Force -ErrorAction Stop
                 $fechados++
             }
-        } catch { }  # navegador que ja fechou
+        } catch { Write-WLFalhaIgnorada $_ 'Stop-WLNavegadoresDaConta' }  # navegador que ja fechou
     }
     if ($fechados) { Write-WLLog "$fechados navegador(es) aberto(s) pela conta $Pasta fechado(s) antes da limpeza." 'INFO' }
 }
@@ -657,7 +761,7 @@ function Invoke-WLRemocaoDeApps {
     catch { Write-WLLog "Nao consegui listar os apps instalados: $($_.Exception.Message)" 'AVISO'; return }
     $provisionados = @()
     if (Get-Command Get-AppxProvisionedPackage -ErrorAction SilentlyContinue) {
-        try { $provisionados = @(Get-AppxProvisionedPackage -Online -ErrorAction Stop) } catch { }  # sem a lista, nada e desprovisionado desta vez
+        try { $provisionados = @(Get-AppxProvisionedPackage -Online -ErrorAction Stop) } catch { Write-WLFalhaIgnorada $_ 'Invoke-WLRemocaoDeApps' }  # sem a lista, nada e desprovisionado desta vez
     }
     $alvos = Select-WLAppsParaRemover $instalados $padroes $daGestao
     $textoMotivo = @{ protegido = 'app protegido'; sistema = 'app do sistema'; gestao = 'instalado pela gestao (Intune)' }
@@ -752,15 +856,15 @@ function Set-WLSegundoPlano {
     if ($Script:WL_Simular) { return 'Normal' }
     $proc = [Diagnostics.Process]::GetCurrentProcess()
     $atual = 'Normal'
-    try { $atual = [string]$proc.PriorityClass } catch { }  # sem acesso a prioridade: fica Normal
+    try { $atual = [string]$proc.PriorityClass } catch { Write-WLFalhaIgnorada $_ 'Set-WLSegundoPlano' }  # sem acesso a prioridade: fica Normal
     Initialize-WLNative
     if ($Ligar) {
-        try { $proc.PriorityClass = 'BelowNormal' } catch { }  # prioridade e so ajuda; a limpeza segue
-        if ($Script:WL_NativoOk) { try { $null = [WLNativo]::Fundo($true) } catch { } }  # modo de fundo e so ajuda; a limpeza segue
+        try { $proc.PriorityClass = 'BelowNormal' } catch { Write-WLFalhaIgnorada $_ 'Set-WLSegundoPlano' }  # prioridade e so ajuda; a limpeza segue
+        if ($Script:WL_NativoOk) { try { $null = [WLNativo]::Fundo($true) } catch { Write-WLFalhaIgnorada $_ 'Set-WLSegundoPlano' } }  # modo de fundo e so ajuda; a limpeza segue
         return $atual
     }
-    if ($Script:WL_NativoOk) { try { $null = [WLNativo]::Fundo($false) } catch { } }  # modo de fundo e so ajuda
-    if ($Antes) { try { $proc.PriorityClass = $Antes } catch { } }  # volta ao normal ao fim do processo de qualquer jeito
+    if ($Script:WL_NativoOk) { try { $null = [WLNativo]::Fundo($false) } catch { Write-WLFalhaIgnorada $_ 'Set-WLSegundoPlano' } }  # modo de fundo e so ajuda
+    if ($Antes) { try { $proc.PriorityClass = $Antes } catch { Write-WLFalhaIgnorada $_ 'Set-WLSegundoPlano' } }  # volta ao normal ao fim do processo de qualquer jeito
     return $atual
 }
 
@@ -880,10 +984,10 @@ function Stop-WLProcessosDaPasta {
         foreach ($pr in @(Get-CimInstance Win32_Process -Property ProcessId, ExecutablePath -ErrorAction Stop)) {
             $exe = [string](Get-WLProp $pr 'ExecutablePath')
             if ($exe -and (Test-WLInside ([IO.Path]::GetDirectoryName($exe)) $Pasta)) {
-                try { Stop-Process -Id ([int](Get-WLProp $pr 'ProcessId')) -Force -ErrorAction Stop } catch { }  # processo que ja fechou
+                try { Stop-Process -Id ([int](Get-WLProp $pr 'ProcessId')) -Force -ErrorAction Stop } catch { Write-WLFalhaIgnorada $_ 'Stop-WLProcessosDaPasta' }  # processo que ja fechou
             }
         }
-    } catch { }  # sem WMI: a remocao da pasta avisa se sobrar arquivo em uso
+    } catch { Write-WLFalhaIgnorada $_ 'Stop-WLProcessosDaPasta' }  # sem WMI: a remocao da pasta avisa se sobrar arquivo em uso
 }
 
 # --- Atalhos ruins (2.9.0) -------------------------------------------------
@@ -1035,7 +1139,7 @@ function Get-WLAlvoDoAtalho {
                 $a.Texto = $p
                 if (-not $a.Caminho -and ($p -match '![A-Za-z0-9._-]+$' -or $p -match '(?i)^shell:AppsFolder\\')) { $a.AppId = $p }
             }
-        } catch { }  # sem a propriedade: vale o TargetPath do atalho
+        } catch { Write-WLFalhaIgnorada $_ 'Get-WLAlvoDoAtalho' }  # sem a propriedade: vale o TargetPath do atalho
     }
     if ($a.Caminho -match '^[A-Za-z]:\\') {
         try {
@@ -1051,7 +1155,7 @@ function Get-WLAlvoDoAtalho {
                 try {
                     $v = [Diagnostics.FileVersionInfo]::GetVersionInfo($a.Caminho)
                     $a.Texto = (@($a.Texto, $v.FileDescription, $v.ProductName, $v.CompanyName, $v.InternalName, $v.OriginalFilename) | Where-Object { $_ }) -join ' '
-                } catch { }  # sem versao: vale o nome do arquivo
+                } catch { Write-WLFalhaIgnorada $_ 'Get-WLAlvoDoAtalho' }  # sem versao: vale o nome do arquivo
             }
         }
     }
@@ -1103,11 +1207,11 @@ function Remove-WLAtalhosRuins {
                         $res.Removidos++
                         switch ($motivo) { 'jogo' { $res.Jogos++ } 'quebrado' { $res.Quebrados++ } 'renomeado' { $res.Renomeados++ } 'bloqueado' { $res.Bloqueados++ } 'perfil' { $res.Perfis++ } }
                     }
-                } catch { }  # atalho ilegivel ou em uso: fica para a proxima
+                } catch { Write-WLFalhaIgnorada $_ 'Remove-WLAtalhosRuins' }  # atalho ilegivel ou em uso: fica para a proxima
             }
         }
     } finally {
-        foreach ($o in @($shellApp, $shell)) { if ($o) { try { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($o) } catch { } } }  # liberado ao fim do processo de qualquer jeito
+        foreach ($o in @($shellApp, $shell)) { if ($o) { try { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($o) } catch { Write-WLFalhaIgnorada $_ 'Remove-WLAtalhosRuins' } } }  # liberado ao fim do processo de qualquer jeito
     }
     return $res
 }
@@ -1187,10 +1291,10 @@ function Remove-WLAtalhosDaPasta {
             try {
                 $alvo = [string]$shell.CreateShortcut($f.FullName).TargetPath
                 if ($alvo -and (Test-WLInside $alvo $Pasta)) { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop }
-            } catch { }  # atalho quebrado ou em uso: fica
+            } catch { Write-WLFalhaIgnorada $_ 'Remove-WLAtalhosDaPasta' }  # atalho quebrado ou em uso: fica
         }
     }
-    try { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell) } catch { }  # o COM e liberado ao fim do processo de qualquer jeito
+    try { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell) } catch { Write-WLFalhaIgnorada $_ 'Remove-WLAtalhosDaPasta' }  # o COM e liberado ao fim do processo de qualquer jeito
 }
 
 # Tira da conta (aberta) os programas e apps da Loja que o aluno instalou
@@ -1198,7 +1302,7 @@ function Remove-WLAtalhosDaPasta {
 function Remove-WLAppsDaConta {
     param($Perfil)
     $res = [pscustomobject]@{ Programas = @(); Loja = @(); Mantidos = 0 }
-    if (-not (Test-WLContaAberta $Perfil.Sid)) { return $res }
+    if (-not (Test-WLRegistroCarregado $Perfil.Sid)) { return $res }
     if (Test-WLAppsDaGestaoNaConta $Perfil.Sid) {
         Write-WLLog "Conta $($Perfil.Pasta): o Intune instalou apps nesta conta; nenhum programa sai dela." 'INFO'
         return $res

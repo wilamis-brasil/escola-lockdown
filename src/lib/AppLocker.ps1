@@ -127,7 +127,7 @@ function Get-WLAntivirus {
             try {
                 $info = Get-AppLockerFileInformation -Path $c -ErrorAction Stop
                 if ($info.Publisher) { $pub = [string]$info.Publisher.PublisherName }
-            } catch { }  # sem assinatura legivel: fica sem fabricante
+            } catch { Write-WLFalhaIgnorada $_ 'Get-WLAntivirus' }  # sem assinatura legivel: fica sem fabricante
             [pscustomobject]@{ Nome = [string]$av.displayName; Exe = $c; Pasta = (Split-Path -Parent $c); Publisher = $pub }
         }
     }
@@ -378,7 +378,7 @@ function Get-WLAppLockerLocalXml {
     try { return [string](Get-AppLockerPolicy -Local -Xml -ErrorAction Stop) }
     catch { $motivo = ([string]$_.Exception.Message) -replace '\.\s*$', '' }
     Start-Sleep -Seconds 2
-    try { return [string](Get-AppLockerPolicy -Local -Xml -ErrorAction Stop) } catch { }   # segunda falha: procura o arquivo estragado abaixo
+    try { return [string](Get-AppLockerPolicy -Local -Xml -ErrorAction Stop) } catch { Write-WLFalhaIgnorada $_ 'Get-WLAppLockerLocalXml' }   # segunda falha: procura o arquivo estragado abaixo
     $estragados = Get-WLGpoLocalEstragado
     if ($estragados.Count -gt 0) {
         if ((Repair-WLGpoLocal $estragados) -gt 0) {
@@ -799,7 +799,7 @@ function Invoke-WLAppLockerMdm {
             Start-Sleep -Milliseconds 500
             if (Test-Path -LiteralPath $arquivo) {
                 $lido = $null
-                try { $lido = ConvertTo-WLHashtable ((Get-Content -LiteralPath $arquivo -Raw -Encoding UTF8 -ErrorAction Stop) | ConvertFrom-Json -ErrorAction Stop) } catch { }  # ainda sendo gravado: le na proxima volta
+                try { $lido = ConvertTo-WLHashtable ((Get-Content -LiteralPath $arquivo -Raw -Encoding UTF8 -ErrorAction Stop) | ConvertFrom-Json -ErrorAction Stop) } catch { Write-WLFalhaIgnorada $_ 'Invoke-WLAppLockerMdm' }  # ainda sendo gravado: le na proxima volta
                 if ($lido -is [hashtable] -and [string]$lido.Acao -eq $Acao) { return $lido }
             }
             $t = Get-WLTarefa $nome
@@ -942,7 +942,7 @@ function Find-WLUserWritableProgramDirs {
         foreach ($d in ($nivel1 + $nivel2)) {
             if ($d.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
             try { if (Test-WLAclGravavelPorAluno $d.FullName) { $achadas += $d.FullName } }
-            catch { }  # ACL ilegivel: a pasta fica fora da lista
+            catch { Write-WLFalhaIgnorada $_ 'Find-WLUserWritableProgramDirs' }  # ACL ilegivel: a pasta fica fora da lista
         }
     }
     return , @($achadas | Select-Object -Unique)
@@ -968,7 +968,7 @@ function Show-WLAppLockerReport {
                 $d = $x.Event.UserData.RuleAndFileData
                 if ($d) { $arquivo = [string]$d.FullFilePath; if (-not $arquivo) { $arquivo = [string]$d.FilePath }; $fqbn = [string]$d.Fqbn }
                 $sid = [string]$x.Event.System.Security.UserID
-            } catch { }  # evento em outro formato: entra com o que deu para ler
+            } catch { Write-WLFalhaIgnorada $_ 'Show-WLAppLockerReport' }  # evento em outro formato: entra com o que deu para ler
             if (-not $arquivo) { $arquivo = ([string]$e.Message -split "`r?`n")[0] }
             $linhas += [pscustomobject]@{
                 Quando     = $e.TimeCreated

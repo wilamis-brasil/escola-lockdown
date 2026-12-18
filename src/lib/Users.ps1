@@ -30,6 +30,8 @@ $Script:WL_Visual = @(
 # perfil padrao de antes da instalacao (assim o desinstalador volta certo).
 $Script:WL_MarcaChave = 'Software\WLFS'
 $Script:WL_MarcaNome  = 'HerdouDoPerfilPadrao'
+# Contas apagadas pela tarefa do boot nesta execucao (para a limpeza de fora do perfil)
+$Script:WL_SidsApagadosAoLigar = @()
 
 # Pasta do perfil criada ha mais de 1 dia? (ilegivel = nao)
 function Test-WLPerfilAntigo {
@@ -39,10 +41,67 @@ function Test-WLPerfilAntigo {
     catch { return $false }
 }
 
-# A conta esta aberta (registro da conta carregado em HKEY_USERS)?
-function Test-WLContaAberta {
+# Registro da conta carregado em HKEY_USERS? Serve para saber onde ler e
+# escrever a parte da conta no registro (HKU\SID ou reg load).
+function Test-WLRegistroCarregado {
     param([string]$Sid)
     return (Test-Path -LiteralPath "Registry::HKEY_USERS\$Sid")
+}
+
+# Segundos que se espera para confirmar que uma conta com o registro
+# carregado e sem programa rodando esta mesmo fechada (o Windows carrega o
+# registro um instante antes do primeiro programa do logon).
+$Script:WL_EsperaContaParada = 3
+$Script:WL_DonosDeProcessos = $null
+$Script:WL_DonosLidosEm = [datetime]::MinValue
+$Script:WL_ContasParadas = @{}
+
+# Contas (em minusculas, com e sem o dominio) com algum programa rodando.
+# $null = nao deu para saber. Vale por 3 segundos.
+function Get-WLDonosDeProcessos {
+    if ($null -ne $Script:WL_DonosDeProcessos -and ((Get-Date) - $Script:WL_DonosLidosEm).TotalSeconds -lt 3) { return $Script:WL_DonosDeProcessos }
+    $donos = @{}
+    try {
+        foreach ($p in @(Get-Process -IncludeUserName -ErrorAction SilentlyContinue)) {
+            $u = [string]$p.UserName
+            if (-not $u) { continue }
+            $u = $u.ToLowerInvariant()
+            $donos[$u] = $true
+            $donos[($u -split '\\')[-1]] = $true
+        }
+    } catch { Write-WLFalhaIgnorada $_ 'Get-WLDonosDeProcessos'; return $null }
+    if (-not $donos.Count) { return $null }   # sem nenhum dono lido: nao da para saber
+    $Script:WL_DonosDeProcessos = $donos
+    $Script:WL_DonosLidosEm = Get-Date
+    return $donos
+}
+
+# A conta esta em uso? So quando o registro dela esta carregado E algum
+# programa dela roda. O registro sozinho nao basta: servicos do Windows
+# seguram o registro de quem ja saiu, e a conta passava por aberta (sem
+# limpeza nem navegador de fabrica). Na duvida, conta como aberta.
+function Test-WLContaAberta {
+    param([string]$Sid)
+    if (-not (Test-WLRegistroCarregado $Sid)) { $Script:WL_ContasParadas.Remove($Sid); return $false }
+    $conta = $null
+    try { $conta = (New-Object Security.Principal.SecurityIdentifier($Sid)).Translate([Security.Principal.NTAccount]).Value } catch { Write-WLFalhaIgnorada $_ 'Test-WLContaAberta'; return $true }
+    if (-not $conta) { return $true }
+    $conta = $conta.ToLowerInvariant()
+    $curto = ($conta -split '\\')[-1]
+    $donos = Get-WLDonosDeProcessos
+    if ($null -eq $donos -or $donos.ContainsKey($conta) -or $donos.ContainsKey($curto)) { return $true }
+    # Parada ja confirmada ha pouco: nao espera de novo
+    $confirmada = $Script:WL_ContasParadas[$Sid]
+    if ($confirmada -and ((Get-Date) - $confirmada).TotalSeconds -lt 60) { return $false }
+    if ($Script:WL_EsperaContaParada -gt 0) {
+        Start-Sleep -Seconds $Script:WL_EsperaContaParada
+        $Script:WL_DonosDeProcessos = $null
+        if (-not (Test-WLRegistroCarregado $Sid)) { return $false }
+        $donos = Get-WLDonosDeProcessos
+        if ($null -eq $donos -or $donos.ContainsKey($conta) -or $donos.ContainsKey($curto)) { return $true }
+    }
+    $Script:WL_ContasParadas[$Sid] = Get-Date
+    return $false
 }
 
 function Get-WLUserProfiles {
@@ -54,13 +113,13 @@ function Get-WLUserProfiles {
         $caminho = [Environment]::ExpandEnvironmentVariables([string](Get-WLProp (Get-ItemProperty -LiteralPath $k.PSPath -ErrorAction SilentlyContinue) 'ProfileImagePath'))
         if (-not $caminho -or -not (Test-Path -LiteralPath $caminho)) { continue }
         $conta = $null
-        try { $conta = (New-Object Security.Principal.SecurityIdentifier($sid)).Translate([Security.Principal.NTAccount]).Value } catch { }  # SID sem nome (conta apagada): segue so com o SID
+        try { $conta = (New-Object Security.Principal.SecurityIdentifier($sid)).Translate([Security.Principal.NTAccount]).Value } catch { Write-WLFalhaIgnorada $_ 'Get-WLUserProfiles' }  # SID sem nome (conta apagada): segue so com o SID
         $saida += [pscustomobject]@{
             Sid      = $sid
             Caminho  = $caminho
             Pasta    = Split-Path -Leaf $caminho
             Conta    = $conta
-            Carregado = Test-WLContaAberta $sid
+            Carregado = Test-WLRegistroCarregado $sid
         }
     }
     return , $saida
@@ -83,7 +142,7 @@ function Get-WLAdminSids {
                 $bytes = $m.GetType().InvokeMember('objectSid', 'GetProperty', $null, $m, $null)
                 $sids += (New-Object Security.Principal.SecurityIdentifier([byte[]]$bytes, 0)).Value
                 if ([string]$m.GetType().InvokeMember('Class', 'GetProperty', $null, $m, $null) -ieq 'Group') { $temGrupo = $true }
-            } catch { }  # membro que o ADSI nao resolve: o Get-LocalGroupMember abaixo cobre
+            } catch { Write-WLFalhaIgnorada $_ 'Get-WLAdminSids' }  # membro que o ADSI nao resolve: o Get-LocalGroupMember abaixo cobre
         }
     } catch {
         Write-WLLog "Nao consegui listar o grupo Administradores via ADSI: $($_.Exception.Message)" 'AVISO'
@@ -93,7 +152,7 @@ function Get-WLAdminSids {
             $sids += $m.SID.Value
             if ([string]$m.ObjectClass -match 'Group|Grupo') { $temGrupo = $true }
         }
-    } catch { }  # falha com membro orfao; o ADSI acima ja leu o grupo
+    } catch { Write-WLFalhaIgnorada $_ 'Get-WLAdminSids' }  # falha com membro orfao; o ADSI acima ja leu o grupo
     # Membro do Entra ID (S-1-12-1-...) ou de dominio e sempre um grupo ou
     # papel: o tecnico entra por ele, nao direto.
     if (@($sids | Where-Object { $_ -like 'S-1-12-1-*' }).Count) { $temGrupo = $true }
@@ -116,7 +175,7 @@ function Get-WLAdminsPorGrupo {
             for ($i = 0; $i -lt $qtd; $i++) {
                 if ([string](Get-WLProp $gm "Group$i") -eq 'S-1-5-32-544') { $achados += $sid; break }
             }
-        } catch { }  # conta sem a anotacao: fica como estava (pelo grupo direto)
+        } catch { Write-WLFalhaIgnorada $_ 'Get-WLAdminsPorGrupo' }  # conta sem a anotacao: fica como estava (pelo grupo direto)
     }
     return $achados
 }
@@ -301,6 +360,10 @@ function Set-WLSemBagunca {
     Set-WLManagedValue $Raiz 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'DisabledHotkeys' 'String' ([string][char]0xBB + "k") $Cofre
     foreach ($n in @('Hotkey', 'Language Hotkey', 'Layout Hotkey')) { Set-WLManagedValue $Raiz 'Keyboard Layout\Toggle' $n 'String' '3' $Cofre }
     Set-WLManagedValue $Raiz 'Software\Microsoft\Windows\CurrentVersion\PrecisionTouchPad\Status' 'Enabled' 'DWord' 1 $Cofre
+    # Touchpad continua ligado com um mouse USB no notebook (valor da
+    # documentacao do Windows; desligado, o touchpad "some" quando alguem
+    # pluga um mouse e esquece)
+    Set-WLManagedValue $Raiz 'Software\Microsoft\Windows\CurrentVersion\PrecisionTouchPad' 'LeaveOnWithMouse' 'DWord' 1 $Cofre
     Set-WLManagedValue $Raiz 'Control Panel\Keyboard' 'InitialKeyboardIndicators' 'String' '0' $Cofre
 }
 
@@ -630,7 +693,7 @@ function Invoke-WLPerfisAoLigar {
         # preso), mesmo quando devolve erro. Pasta sem registro faria o Windows
         # criar outra (nome.NOTEBOOK) na proxima entrada: sai aqui, sem seguir atalhos.
         $registrado = $true
-        try { $registrado = Test-WLPerfilRegistrado $p.Sid } catch { }   # sem ler o registro: trata como registrado e nao mexe
+        try { $registrado = Test-WLPerfilRegistrado $p.Sid } catch { Write-WLFalhaIgnorada $_ 'Invoke-WLPerfisAoLigar' }   # sem ler o registro: trata como registrado e nao mexe
         if ($registrado) {
             if (-not $erro) { $erro = 'o Windows disse que apagou, mas o perfil continua registrado' }
             Write-WLLog "Perfil $($p.Pasta) nao foi apagado: $erro. Tento de novo na proxima vez que ligar." 'ERRO'
@@ -643,6 +706,9 @@ function Invoke-WLPerfisAoLigar {
         # padrao travado e usa o backup dele.
         Remove-WLCofre "usuario-$($p.Sid)"
         $apagados += $p.Pasta
+        # O que essa conta criou fora do perfil (raiz do C:, Public) sai na
+        # mesma execucao: depois daqui ela nao aparece mais na lista de perfis.
+        $Script:WL_SidsApagadosAoLigar += [string]$p.Sid
     }
     $Estado.PerfisAoLigar = @{ Em = (Get-Date).ToString('o'); Apagados = $apagados.Count }
     if ($apagados.Count) { Write-WLLog ("Perfis apagados ao ligar: {0} ({1}). Ficaram: {2}." -f $apagados.Count, ($apagados -join ', '), $(if ($ficaram.Count) { $ficaram -join ', ' } else { 'nenhum' })) 'OK' }

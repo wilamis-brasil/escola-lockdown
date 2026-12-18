@@ -16,9 +16,12 @@ A pergunta de cada teste: o que um aluno, um disco velho ou um técnico apressad
 
 | Onde | O quê |
 |---|---|
-| `tests\WLFS.Tests.ps1` | lógica, sem administrador (Pester) |
+| `tests\*.Tests.ps1` | lógica, sem administrador (Pester; preparação comum em `Comum.ps1`) |
 | `tests\integracao\Testar-Instalacao.ps1` | instala, confere, reaplica, desinstala e compara com a foto |
 | `tests\integracao\Testar-Caminhos-Dificeis.ps1` | os casos abaixo |
+| `tests\integracao\Testar-ContaDeAluno.ps1` | instala, reinicia a tarefa de ligar, entra uma conta de aluno de verdade e confere Chrome de fábrica e regras |
+| `tests\integracao\Testar-Extensao.ps1` | a extensão no Chrome de verdade, com jogos e sites de estudo (e os sites reais a cada envio) |
+| `qa\QA-Notebook.ps1` | o teste do notebook real (`QA-NOTEBOOK.bat`); a parte que não depende do notebook roda na CI |
 
 Os dois de integração mexem na máquina: rodam só na CI (Windows do GitHub) ou com `-NestaMaquina` num notebook de teste.
 
@@ -77,4 +80,4 @@ A CI é um Windows Server limpo. Estes ficam para o notebook de verdade:
 - DNS na rede da escola: VERIFICAR com a camada DNS em verde; no Chrome e no Edge, "Usar DNS seguro" desligado e com o aviso de gerenciado; um site adulto conhecido bloqueado no Chrome; no painel da FDE, nenhum alerta novo de DNS para o notebook (só quem tem acesso confere);
 - notebook com a versão antiga (EscolaLockdown): o INSTALAR tira ela primeiro, e depois não sobra `C:\ProgramData\EscolaLockdown` nem tarefa em `\EscolaLockdown\`.
 
-Roteiro curto: instalar, reiniciar, `VERIFICAR.bat`, entrar como aluno, abrir um jogo, `Mascote.exe /pausa`, entrar como aluno no modo de segurança, desinstalar.
+Roteiro curto: `QA-NOTEBOOK.bat` antes de reiniciar, reiniciar e rodar de novo, entrar como aluno e rodar a terceira etapa. Ele junta tudo num relatório. Depois, à mão: abrir um jogo, `Mascote.exe /pausa`, entrar como aluno no modo de segurança, desinstalar.

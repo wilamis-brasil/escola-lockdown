@@ -329,6 +329,29 @@
     # navegador abre num perfil que se apaga ao fechar (extensao nao roda no
     # convidado) e sem aba anonima.
     LerPaginas       = $true
+    # Limites da leitura das paginas. Uma pagina so fecha com duas provas
+    # juntas: algo de jogo ocupando a tela E o nome dizendo jogo, ou um
+    # portal de jogos, ou alguem jogando. Valores medidos em 476 sites de
+    # verdade (tests\sites-reais.txt) com zero site de estudo fechado.
+    # Baixar qualquer um deles fecha mais sites; mude so depois de rodar o
+    # workflow Sites reais.
+    # Canvas (desenho) ocupando pelo menos 40% da tela: jogo de navegador
+    # roda num canvas grande; grafico, mapa e lousa digital ficam abaixo.
+    PaginaCanvasNaTela         = 40
+    # Iframe (pagina dentro da pagina) ocupando 25% da tela: portais poem o
+    # jogo num iframe grande; anuncio e video ja sao descartados antes.
+    PaginaIframeNaTela         = 25
+    # Portal: pelo menos 30 links para paginas de jogo, e eles sendo 60% dos
+    # links da pagina. Site de escola com uma secao de jogos fica abaixo.
+    PaginaLinksDeJogo          = 30
+    PaginaParteDeLinksDeJogo   = 60
+    # Alguem jogando, em 20 segundos: 40 teclas de andar (WASD e setas), de
+    # pelo menos 2 tipos, 4 seguradas, e 85% de tudo que foi digitado. Quem
+    # escreve um texto usa muitas outras teclas e nunca chega nos 85%.
+    PaginaTeclasDeAndar        = 40
+    PaginaTeclasDiferentes     = 2
+    PaginaTeclasSeguradas      = 4
+    PaginaParteDeTeclasDeAndar = 85
     # Depois de tantos minutos seguidos vendo youtube.com/shorts, o mascote
     # fecha o Chrome (ou o Edge) sem deixar recuperar as abas, e os Shorts
     # ficam bloqueados no notebook todo por MinutosSemShorts minutos (o YouTube normal continua
@@ -369,6 +392,17 @@
     # No primeiro reinicio depois do INSTALAR.bat, todas as contas sao limpas
     # uma vez, sem esperar os dias abaixo.
     DiasEntreLimpezas = 5
+    # $true = a cada vez que o notebook liga, antes de o aluno entrar, as
+    # contas de aluno que ficam (como a conta da escola) voltam de fabrica:
+    # navegadores, Desktop, Downloads, Documentos, temporarios, programas da
+    # conta e itens que o aluno criou fora do perfil. O OneDrive nunca e
+    # apagado. Administrador segue os dias acima.
+    LimparAoLigar = $true
+    # $true = o notebook se examina e se conserta sozinho (relogio, rede,
+    # dispositivos, servicos, disco, arquivos do Windows, WMI, WinRE, perfis
+    # quebrados). O que so um tecnico resolve aparece no VERIFICAR.
+    # Detalhes em docs\AUTOMANUTENCAO.md.
+    Automanutencao = $true
     # $true = TODAS as contas com travas sao limpas, inclusive administradores.
     # $false = so contas de aluno. Contas em ContasExcluidas nunca sao limpas.
     LimparTodasAsContas = $true

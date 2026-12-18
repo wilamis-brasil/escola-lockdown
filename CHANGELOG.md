@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.4.0
+
+- Conta da escola de fábrica a cada vez que o notebook liga. Na 3.3.0 o Chrome e o Edge das contas que ficam (como a conta da escola) só eram limpos de 5 em 5 dias: a regra de apagar tudo ao fechar vale para o que vem depois, mas não apaga os perfis que já estavam lá, então o Chrome continuava abrindo neles. Agora os perfis de navegador saem na hora do INSTALAR e a cada vez que o notebook liga, antes de o aluno entrar, junto com Desktop, Downloads, Documentos, temporários e o que o aluno criou fora do perfil. O OneDrive nunca é apagado. Administrador, professores e BlueLab nunca.
+- Regras gravadas e conferidas: cada regra é lida de volta no registro e regravada se não ficou, até 3 voltas. O que não ficar vira erro com o nome da regra no log e no VERIFICAR. Política que o Intune define no computador vence a da conta e aparece como conflito, sem briga.
+- Conta aberta é conta com algum programa rodando, não só o registro carregado. Serviços do Windows seguram o registro de quem já saiu, e o WLFS achava que a conta seguia aberta: pulava a limpeza e o Chrome de fábrica. Na dúvida, a conta conta como aberta.
+- A tarefa de ligar existe sempre (antes, só com `ApagarPerfisAoLigar`). Ordem: perfis quebrados, perfis que não ficam, navegadores de fábrica, regras de cada conta conferidas, limpeza de fábrica e, por último, a automanutenção.
+- Automanutenção: o notebook se examina sozinho por camada (hardware, disco e boot, imagem do Windows, drivers e rede, serviços, regras, conta do aluno), corrige com a ferramenta oficial do Windows, confere de novo e, se não ficou, escreve no VERIFICAR o que o técnico faz. Correção que a gestão desfaz dois dias seguidos para de brigar. Tudo em [docs/AUTOMANUTENCAO.md](docs/AUTOMANUTENCAO.md).
+- Notebook com SSD e a eMMC antiga: este Windows vai para o primeiro lugar da ordem de boot pelo `bcdedit`, sem senha da BIOS e sem apagar a eMMC. Cartão SD no leitor não é confundido com a eMMC.
+- Relógio muito atrasado (bateria do relógio fraca) volta à hora certa mesmo anos atrás, o que o serviço de hora do Windows sozinho recusa.
+- Touchpad e Num Lock: a tecla de desligar o touchpad não chega ao Windows, e se o touchpad desligou mesmo assim ele volta. Teclado, mouse e touchpad desativados no Gerenciador de Dispositivos voltam sozinhos; tela de toque e som desativados de propósito ficam e viram aviso.
+- Rede: placa desativada volta, uma por uma (Bluetooth e VPN não contam). Wi-Fi sem endereço renova.
+- `QA-NOTEBOOK.bat`: o teste do notebook real em 3 etapas (antes de reiniciar, depois de reiniciar, com o aluno aberto). Usa a mesma decisão do WLFS sobre cada conta e gera um relatório só para mandar de volta.
+- Falhas contornadas vão para o log (nenhum `catch` vazio), o mascote e os testes ficaram em arquivos menores e os limites passaram para o `config.psd1`, cada um com o motivo.
+- CI com um teste novo: uma conta de aluno de verdade entra depois do reinício, e o teste confere que o Chrome abriu limpo e com as regras.
+
 ## 3.3.0
 
 - O mascote lê a própria página, não só o endereço. Uma extensão do WLFS, instalada à força no Chrome e no Edge pela política oficial dos navegadores, manda para o mascote um resumo da aba: título, descrição, o que ocupa a tela (canvas, iframe), motores de jogo nos scripts (Unity, Construct, GameMaker, Godot, Phaser, emuladores) e nomes de classe em volta do jogo. Funciona dentro de iframe e com o jogo escondido no CSS. O resumo vai pelo canal de mensagens nativas do próprio navegador para uma cópia do mascote; nada sai do notebook.

@@ -178,7 +178,7 @@ namespace WLFS
             if (!ligada || string.IsNullOrEmpty(s)) { return; }
             if (gravacao != null)
             {
-                try { gravacao.Write(s); } catch (Exception) { }
+                try { gravacao.Write(s); } catch (Exception) { gravacao = null; ligada = false; }   // disco cheio na gravacao do CI: para de desenhar
                 return;
             }
             int pos = 0;
@@ -298,7 +298,7 @@ namespace WLFS
                 ligada = false;
                 if (gravacao != null)
                 {
-                    try { gravacao.Dispose(); } catch (Exception) { }
+                    try { gravacao.Dispose(); } catch (Exception) { /* o fim da gravacao se perde; a tela ja fechou */ }
                     gravacao = null;
                 }
             }
@@ -984,7 +984,7 @@ namespace WLFS
             double dt = 1.0 / quadrosPorSegundo;
             System.Diagnostics.Stopwatch relogio = System.Diagnostics.Stopwatch.StartNew();
             int largura0 = -1, altura0 = -1;
-            if (larguraFixa == 0) { try { largura0 = Console.WindowWidth; altura0 = Console.WindowHeight; } catch { } }
+            if (larguraFixa == 0) { try { largura0 = Console.WindowWidth; altura0 = Console.WindowHeight; } catch (Exception) { largura0 = -1; } }   // sem janela de console: nao acompanha o tamanho
             int n = 0;
             while (true)
             {
@@ -1007,7 +1007,7 @@ namespace WLFS
                 if (largura0 > 0 && n % 15 == 0)
                 {
                     bool mudou = false;
-                    try { mudou = Console.WindowWidth != largura0 || Console.WindowHeight != altura0; } catch { }
+                    try { mudou = Console.WindowWidth != largura0 || Console.WindowHeight != altura0; } catch (Exception) { largura0 = -1; }   // a janela sumiu: para de conferir
                     if (mudou)
                     {
                         // janela mudou de tamanho: a arte parada sairia do
@@ -1431,7 +1431,7 @@ function Start-WLTela {
             if ([string]$env:WL_TELA_COLUNAS -match '^\d{2,3}$') { $largura = [int]$env:WL_TELA_COLUNAS }
             if ([string]$env:WL_TELA_LINHAS -match '^\d{2,3}$') { $altura = [int]$env:WL_TELA_LINHAS }
         } else {
-            try { $largura = [Console]::WindowWidth; $altura = [Console]::WindowHeight; $redirecionada = [Console]::IsOutputRedirected } catch { }  # sem janela: fica a tela simples
+            try { $largura = [Console]::WindowWidth; $altura = [Console]::WindowHeight; $redirecionada = [Console]::IsOutputRedirected } catch { Write-WLFalhaIgnorada $_ 'Start-WLTela' }  # sem janela: fica a tela simples
             $ok = Test-WLTelaPossivel -Modo $Modo -Interativo ([Environment]::UserInteractive) -NaoInterativo (Test-WLLinhaNaoInterativa ([Environment]::GetCommandLineArgs())) `
                 -Redirecionada $redirecionada -Largura $largura -Build ([int]$Windows.Build) -Variavel ([string]$env:WL_TELA)
             if (-not $ok -or $altura -lt 16) {
@@ -1456,7 +1456,7 @@ function Start-WLTela {
         $porque = if (-not $layout) { 'janela pequena demais para a arte' } elseif ($novo) { "arte de $($layout.Arte.Colunas)x$($layout.Arte.Linhas) em pontos" } else { "arte de $($layout.Arte.Colunas)x$($layout.Arte.Linhas) em blocos (console classico)" }
         Write-WLLog ("Tela: janela {0}x{1}, Windows Terminal {2} (janela '{3}'), {4}." -f $largura, $altura, $(if ($novo) { 'sim' } else { 'nao' }), $classe, $porque) 'INFO' -SemTela
         $titulo = $null
-        try { $titulo = $Host.UI.RawUI.WindowTitle } catch { }  # titulo e enfeite
+        try { $titulo = $Host.UI.RawUI.WindowTitle } catch { Write-WLFalhaIgnorada $_ 'Start-WLTela' }  # titulo e enfeite
         $Script:WL_Tela = @{
             Modo = $Modo; Simular = [bool]$Simular; Rotulo = (Get-WLTelaRotulo $Modo ([bool]$Simular)); Titulo = (Get-WLTelaTitulo $Modo ([bool]$Simular))
             Largura = $largura; Altura = $altura; Texto = $texto; Arte = $arte; Layout = $layout; Novo = $novo
@@ -1464,7 +1464,7 @@ function Start-WLTela {
             Total = (Get-WLTelaTotalDeEtapas $Modo); Guardadas = (New-Object System.Collections.Generic.List[string])
             NaEtapa = $false; TituloAntes = $titulo
         }
-        try { $Host.UI.RawUI.WindowTitle = 'WLFS' } catch { }  # titulo e enfeite
+        try { $Host.UI.RawUI.WindowTitle = 'WLFS' } catch { Write-WLFalhaIgnorada $_ 'Start-WLTela' }  # titulo e enfeite
         # A barra de progresso dos cmdlets (Remove-AppxPackage...) desenharia
         # por cima da tela; a nossa barra ja mostra o andamento.
         $Script:ProgressPreference = 'SilentlyContinue'
@@ -1480,8 +1480,8 @@ function Start-WLTela {
 function Disable-WLTela {
     $t = $Script:WL_Tela
     $Script:WL_Tela = $null
-    try { if ('WLFS.Tela' -as [type]) { [WLFS.Tela]::Desligar() } } catch { }  # desligar nunca derruba a execucao
-    try { if ($t -and $null -ne $t.TituloAntes) { $Host.UI.RawUI.WindowTitle = $t.TituloAntes } } catch { }  # titulo e enfeite
+    try { if ('WLFS.Tela' -as [type]) { [WLFS.Tela]::Desligar() } } catch { Write-WLFalhaIgnorada $_ 'Disable-WLTela' }  # desligar nunca derruba a execucao
+    try { if ($t -and $null -ne $t.TituloAntes) { $Host.UI.RawUI.WindowTitle = $t.TituloAntes } } catch { Write-WLFalhaIgnorada $_ 'Disable-WLTela' }  # titulo e enfeite
 }
 
 # Abertura: a arte aparece de cima para baixo (com o "wlfs" em pontos logo
@@ -1766,6 +1766,6 @@ function Stop-WLTela {
             [WLFS.Tela]::Escrever("`r`n")
             foreach ($l in $q) { [WLFS.Tela]::Escrever($l + "$($Script:WL_E)[0m`r`n"); Start-Sleep -Milliseconds 25 }
         }
-    } catch { }  # o fecho e enfeite; o console volta ao normal abaixo
+    } catch { Write-WLFalhaIgnorada $_ 'Stop-WLTela' }  # o fecho e enfeite; o console volta ao normal abaixo
     Disable-WLTela
 }

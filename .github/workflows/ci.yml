@@ -34,7 +34,8 @@ jobs:
           Install-Module Pester -MinimumVersion 5.2 -MaximumVersion 5.99 -Force -SkipPublisherCheck -Scope CurrentUser
           Import-Module Pester -MinimumVersion 5.2 -MaximumVersion 5.99
           $r = Invoke-Pester -Path tests -Output Detailed -PassThru
-          if ($r.FailedCount -gt 0) { exit 1 }
+          # Result tambem cai com arquivo que nem carregou (BeforeAll quebrado)
+          if ($r.Result -ne 'Passed' -or $r.FailedCount -gt 0 -or $r.FailedContainersCount -gt 0) { exit 1 }
 
   # Instalacao de verdade numa maquina Windows descartavel do GitHub:
   # instala, repete, reaplica, desinstala e confere que tudo voltou.
@@ -58,6 +59,7 @@ jobs:
           New-Item -ItemType Directory -Path $dest -Force | Out-Null
           if (Test-Path 'C:\ProgramData\WLFS\Logs') { Copy-Item 'C:\ProgramData\WLFS\Logs' (Join-Path $dest 'Logs') -Recurse -Force -ErrorAction SilentlyContinue }
           Get-ChildItem (Join-Path $env:RUNNER_TEMP 'wlfs-teste') -Filter 'foto-*' -ErrorAction SilentlyContinue | Copy-Item -Destination $dest -Recurse -Force -ErrorAction SilentlyContinue
+          Copy-Item (Join-Path $env:RUNNER_TEMP 'wlfs-teste\qa-automatico.txt') $dest -Force -ErrorAction SilentlyContinue
 
       - name: Guardar logs e fotos do registro
         if: always()
@@ -106,6 +108,22 @@ jobs:
           node-version: 22
       - name: Extensao no Chrome e no Edge
         run: .\tests\integracao\Testar-Extensao.ps1
+
+  # Conta comum de aluno de ponta a ponta: perfis antigos no Chrome,
+  # INSTALAR, o boot (tarefa Perfis ao ligar) e o aluno abrindo o Chrome.
+  conta-de-aluno:
+    needs: test
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Reiniciar e entrar numa conta comum
+        run: .\tests\integracao\Testar-ContaDeAluno.ps1
 
   # Fotos do visual: a tela de uma instalacao de verdade (gravada com as
   # cores) e os avisos do mascote desenhados pelo proprio Mascote.exe.

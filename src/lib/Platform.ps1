@@ -31,7 +31,7 @@ function Get-WLGestao {
     try {
         $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction Stop
         if (Get-WLProp $cs 'PartOfDomain') { $dominio = [string](Get-WLProp $cs 'Domain') }
-    } catch { }  # sem WMI: segue como fora de dominio (o VERIFICAR mostra a gestao)
+    } catch { Write-WLFalhaIgnorada $_ 'Get-WLGestao' }  # sem WMI: segue como fora de dominio (o VERIFICAR mostra a gestao)
     $entra = [bool](@(Get-ChildItem -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\CloudDomainJoin\JoinInfo' -ErrorAction SilentlyContinue).Count)
     $mdm = @()
     foreach ($k in @(Get-ChildItem -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Enrollments' -ErrorAction SilentlyContinue)) {
@@ -156,9 +156,12 @@ function ConvertTo-WLData {
 }
 
 # Quando = data gravada no estado (vazia = nunca). Dias aceita fracao.
+# Data mais de um dia no futuro (relogio da placa adiantado quando ela foi
+# gravada) tambem vence: senao a tarefa ficaria parada ate aquela data.
 function Test-WLDue {
     param($Quando, [double]$Dias)
-    return (((Get-Date) - (ConvertTo-WLData $Quando)).TotalDays -ge $Dias)
+    $passou = ((Get-Date) - (ConvertTo-WLData $Quando)).TotalDays
+    return ($passou -ge $Dias -or $passou -lt -1)
 }
 
 # Compila um .cs num programa de janela (.exe) com o compilador do .NET
@@ -178,7 +181,7 @@ function Test-WLDue {
 # conferencia completa do Test-WLExeValido.
 function New-WLExeCompilado {
     param(
-        [Parameter(Mandatory)][string]$Fonte,
+        [Parameter(Mandatory)][string[]]$Fonte,      # um ou mais .cs, compilados juntos
         [Parameter(Mandatory)][string]$Saida,
         [Parameter(Mandatory)][string[]]$Bibliotecas,
         [Parameter(Mandatory)][string]$Nome
@@ -198,7 +201,7 @@ function New-WLExeCompilado {
         $argsCsc = New-Object System.Collections.Generic.List[string]
         foreach ($x in @('/nologo', '/noconfig', '/target:winexe', '/platform:anycpu', '/optimize+', "/out:$Saida")) { $argsCsc.Add($x) }
         foreach ($r in $refs) { $argsCsc.Add("/reference:$r") }
-        $argsCsc.Add($Fonte)
+        foreach ($f in $Fonte) { $argsCsc.Add($f) }
         $saidaCsc = @(& $csc $argsCsc.ToArray() 2>&1)
         $codigo = $LASTEXITCODE
         if ($codigo -eq 0 -and (Test-WLExeValido $Saida)) { return }
@@ -209,7 +212,7 @@ function New-WLExeCompilado {
     # 2) Add-Type do PowerShell
     $erroAddType = 'gerou um arquivo que o Windows nao aceita como programa'
     try {
-        Add-Type -TypeDefinition ([IO.File]::ReadAllText($Fonte)) -Language CSharp -ReferencedAssemblies $refs.ToArray() `
+        Add-Type -Path $Fonte -ReferencedAssemblies $refs.ToArray() `
             -OutputAssembly $Saida -OutputType WindowsApplication -IgnoreWarnings -ErrorAction Stop
     } catch { $erroAddType = $_.Exception.Message }
     if (-not (Test-Path -LiteralPath $Saida)) { $erroAddType = "$erroAddType (nenhum arquivo foi gerado)" }

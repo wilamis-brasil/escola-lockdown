@@ -13,7 +13,7 @@ O WLFS resolve as duas coisas: deixa o notebook só para estudo e faz a manuten�
 ## Por que usar
 
 - **Instala uma vez e se mantém:** tarefas do SISTEMA recolocam as travas no login e de hora em hora. O que o aluno mexe volta sozinho.
-- **Limpa sozinho:** de 5 em 5 dias cada conta volta a ficar como de fábrica, e o Windows perde os temporários.
+- **Limpa sozinho:** a cada vez que o notebook liga, a conta da escola volta a ficar como de fábrica antes de o aluno entrar, e o Windows perde os temporários.
 - **Feito para escola pública:** pensado para notebook de 4 GB com HD, convive com Intune, BlueLab e a imagem do governo.
 - **Não mexe na rede:** o DNS continua o da escola. Nenhuma consulta de nome vai para DNS de fora, então a rede da FDE não vê nada estranho.
 - **Estudo em primeiro lugar:** Google sem a resposta pronta da IA, YouTube no Modo Restrito e sem Shorts, Seduc e Sala de Aula liberados.
@@ -38,13 +38,14 @@ O WLFS resolve as duas coisas: deixa o notebook só para estudo e faz a manuten�
 - O DNS seguro próprio do navegador fica desligado e travado: todo nome passa pelo DNS da rede, e o filtro da rede vale.
 
 **Limpa sozinho**
-- De 5 em 5 dias em todas as contas, como de fábrica: Área de Trabalho, Downloads, Documentos, Imagens, Vídeos, Música, lixeira, navegadores e caches. O que está no OneDrive fica. Com o aluno usando, o mascote avisa 2 minutos antes.
+- A cada vez que liga, nas contas de aluno, e de 5 em 5 dias nas outras, como de fábrica: Área de Trabalho, Downloads, Documentos, Imagens, Vídeos, Música, lixeira, navegadores e caches. O que está no OneDrive fica. Com o aluno usando, o mascote avisa 2 minutos antes.
 - Junto, a limpeza do Windows: temporários, cache do Windows Update, relatórios de erro e o que sobrou em `C:\Users\Public` ou direto no `C:\`.
 - Apps que a escola não usa saem (`AppsParaRemover`), e programas que não abrem aqui também: Firefox, Opera, Play Games, Steam e parecidos (`TirarOQueNaoAbre`), com os atalhos.
 - Depois de instalar, o primeiro reinício faz a limpeza completa de todas as contas e do Windows.
 
 **Se conserta sozinho**
-- No login e de hora em hora, as travas são conferidas e o que alguém mexeu volta.
+- Ao ligar, no login e de hora em hora, cada regra é lida de volta e o que alguém mexeu volta.
+- Automanutenção: relógio, disco, arquivos do Windows, WMI, recuperação, rede, dispositivos, serviços, ordem de boot com SSD e eMMC e perfil quebrado. Corrige com a ferramenta oficial do Windows, confere de novo e, se não deu, diz no VERIFICAR o que o técnico faz ([docs/AUTOMANUTENCAO.md](docs/AUTOMANUTENCAO.md)).
 - Ao ligar, o perfil de quem não é da escola é apagado, e o notebook fica pronto para o próximo aluno.
 - Teclas de aderência, alto contraste, filtro de cor, Narrador e troca de teclado não ligam por atalho. NumLock e a tecla do touchpad não fazem nada, e touchpad desligado volta sozinho. Win+P funciona. Modo avião travado (`TravarModoAviao`).
 
@@ -67,7 +68,7 @@ INSTALAR.bat
   ├─ guarda o valor original de cada ajuste
   ├─ aplica as travas, filtros e a limpeza
   └─ cria as tarefas em \WLFS\, que rodam como SISTEMA:
-       ├─ ao ligar ............... apaga perfis de fora e confere tudo
+       ├─ ao ligar ............... perfis de fora saem, conta de aluno de fábrica, tudo conferido
        ├─ no login e de hora em hora recoloca o que alguém mexeu
        ├─ todo dia às 10h ........ manutenção e, de 5 em 5 dias, a limpeza
        └─ no login do aluno ...... abre o mascote
@@ -90,6 +91,7 @@ INSTALAR.bat
 | `LIMPAR-AGORA.bat` | limpa agora todas as contas |
 | `RELATORIO-APPLOCKER.bat` | o que o AppLocker bloqueou |
 | `DESINSTALAR.bat` | desfaz tudo (perdeu o zip? `C:\ProgramData\WLFS\DESINSTALAR.cmd`) |
+| `QA-NOTEBOOK.bat` | teste do notebook real em 3 etapas, com um relatório para mandar de volta |
 
 ## Antes de instalar
 
@@ -97,7 +99,7 @@ INSTALAR.bat
 > **Perfis somem ao ligar.** Com `ApagarPerfisAoLigar = $true` (o padrão), cada vez que o notebook liga o perfil de quem não está na lista é apagado, com Documentos, Área de Trabalho e tudo que não estiver no OneDrive. Não tem volta.
 
 - **Confira quem fica:** em `src\config.psd1`, `ContasQueFicam` (conta da escola) e `EmailsQueFicam` (professores). Administradores e `ContasExcluidas` sempre ficam. Direção e secretaria (`@educacao.sp.gov.br`) não estão na lista: acrescente se precisar.
-- **Teste em um notebook primeiro:** instale, rode `VERIFICAR.bat` e veja em **Contas** quem está marcado "APAGADO ao ligar" antes de reiniciar.
+- **Teste em um notebook primeiro:** instale, rode `VERIFICAR.bat` e veja em **Contas** quem está marcado "APAGADO ao ligar" antes de reiniciar. Depois rode o `QA-NOTEBOOK.bat`.
 - **Guarde a senha de administrador:** só um administrador desfaz.
 - **A conta `administrador` some da tela de entrada:** para entrar, use **Outro usuário**, `.\administrador` e a senha. Só some se o notebook tiver "Outro usuário" (Entra ID ou domínio). O WLFS não muda nem guarda senha.
 - **Sem pontos de restauração:** eles são apagados e a Restauração do Sistema fica desligada. Atualização ruim se resolve pelo reset do Intune ou pela imagem.

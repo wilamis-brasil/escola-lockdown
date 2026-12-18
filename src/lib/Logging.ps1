@@ -47,7 +47,7 @@ function Write-WLLog {
             $json = Join-Path $Script:WL_LogDir ('eventos-{0}.jsonl' -f (Format-WLCarimbo $agora 'yyyy-MM'))
             Add-WLLinhaNoArquivo $json ($evento | ConvertTo-Json -Compress)
         }
-    } catch { }  # log nunca derruba a execucao (disco cheio, pasta sem acesso)
+    } catch { $null = $_ }  # sem onde gravar (disco cheio, pasta sem acesso): o log nunca derruba a execucao
 }
 
 # Duas tarefas podem gravar no log no mesmo instante (o gerente durante a
@@ -59,6 +59,33 @@ function Add-WLLinhaNoArquivo {
         try { Add-Content -LiteralPath $Arquivo -Value $Linha -Encoding UTF8 -ErrorAction Stop; return }
         catch { if ($tentativa -eq 3) { throw }; Start-Sleep -Milliseconds 50 }
     }
+}
+
+# Falha esperada que o programa contorna (arquivo em uso, processo que ja
+# fechou, contador do Windows que nao respondeu). Nao conta como aviso nem
+# aparece na tela, mas fica no arquivo de log como DETALHE, com a funcao
+# onde aconteceu, para quem investiga. Cada falha diferente entra uma vez
+# por execucao, no maximo WL_FalhasIgnoradasMax, para nao encher o disco em
+# laco (o gerente roda o dia todo). Nunca lanca erro: quem chama esta num catch.
+$Script:WL_FalhasIgnoradas = New-Object 'System.Collections.Generic.HashSet[string]'
+$Script:WL_FalhasIgnoradasMax = 40
+function Write-WLFalhaIgnorada {
+    param($Erro, [string]$Onde)
+    try {
+        if ($Script:WL_Simular -or $Script:WL_FalhasIgnoradas.Count -gt $Script:WL_FalhasIgnoradasMax) { return }
+        $texto = if ($Erro -is [System.Management.Automation.ErrorRecord]) { $Erro.Exception.Message } else { "$Erro" }
+        $texto = ($texto -replace '\s+', ' ').Trim()
+        if ($texto.Length -gt 300) { $texto = $texto.Substring(0, 300) }
+        if (-not $Script:WL_FalhasIgnoradas.Add("$Onde|$texto")) { return }
+        if ($Script:WL_FalhasIgnoradas.Count -gt $Script:WL_FalhasIgnoradasMax) {
+            $texto = "mais de $($Script:WL_FalhasIgnoradasMax) falhas contornadas nesta execucao; as proximas nao entram no log"
+            $Onde = 'Write-WLFalhaIgnorada'
+        }
+        if (-not (Test-Path -LiteralPath $Script:WL_LogDir)) { return }
+        $agora = Get-Date
+        $linha = '{0} [DETALHE] Contornado em {1}: {2}' -f (Format-WLCarimbo $agora 'yyyy-MM-dd HH:mm:ss'), $Onde, $texto
+        Add-WLLinhaNoArquivo (Join-Path $Script:WL_LogDir ('WLFS-{0}.log' -f (Format-WLCarimbo $agora 'yyyy-MM'))) $linha
+    } catch { $null = $_ }   # o log e so registro; quem chamou ja contornou a falha
 }
 
 function Set-WLPasso { param([string]$Nome) $Script:WL_Passo = $Nome }
@@ -148,7 +175,7 @@ function Write-WLResumo {
             }
             Set-Content -LiteralPath (Join-Path $Script:WL_LogDir 'ultimo-resultado.txt') -Value $txt -Encoding UTF8 -ErrorAction Stop
         }
-    } catch { }  # o resumo e conveniencia; o log principal ja tem tudo
+    } catch { Write-WLFalhaIgnorada $_ 'Write-WLResumo' }  # o resumo e conveniencia; o log principal ja tem tudo
 }
 
 function Remove-WLOldLogs {
@@ -156,7 +183,7 @@ function Remove-WLOldLogs {
         Get-ChildItem -LiteralPath $Script:WL_LogDir -File -ErrorAction Stop | Where-Object { $_.Name -like 'WLFS-*.log' -or $_.Name -like 'eventos-*.jsonl' } |
             Where-Object { $_.LastWriteTime -lt (Get-Date).AddMonths(-6) } |
             Remove-Item -Force -ErrorAction SilentlyContinue
-    } catch { }  # log velho que nao saiu agora sai na proxima execucao
+    } catch { Write-WLFalhaIgnorada $_ 'Remove-WLOldLogs' }  # log velho que nao saiu agora sai na proxima execucao
 }
 
 # Data no formato brasileiro (dd/MM/aaaa HH:mm), aceitando data ou texto.

@@ -171,7 +171,7 @@
       var b = document.body ? document.body.innerText || '' : '';
       tamanho = b.length;
       corpo = limpo(b, 600);
-    } catch (e) { }
+    } catch (e) { /* pagina sem texto legivel: vai so o resto */ }
     var l = links();
     var t = tela();
     return {
@@ -289,7 +289,7 @@
         if (chrome.runtime.lastError) { return; }
         if (resp && resp.parar) { parado = true; }
       });
-    } catch (e) { }
+    } catch (e) { /* extensao atualizada ou desligada: esta aba para de enviar */ parado = true; }
   }
 
   function conta(e) {

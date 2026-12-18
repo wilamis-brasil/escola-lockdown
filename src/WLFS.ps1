@@ -30,7 +30,7 @@ param(
     [string]$Acao       # AppLockerMdm: Aplicar ou Tirar
 )
 
-$Script:WL_Versao = '3.3.0'
+$Script:WL_Versao = '3.4.0'
 
 # Em modo restrito nem as bibliotecas carregam: avisa e para antes de tudo.
 if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
@@ -41,7 +41,7 @@ if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
 $ErrorActionPreference = 'Stop'
 $aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
 foreach ($modulo in @('Context', 'Logging', 'Tela', 'TelaArte', 'Storage', 'Config', 'Platform', 'FileSystem', 'Registry', 'Users',
-                      'Policies', 'Mascote', 'Extensao', 'ModoSeguro', 'Dns', 'AppLocker', 'Tasks', 'Maintenance', 'Programas', 'Performance', 'Sistema', 'Governor', 'Install', 'Status')) {
+                      'Policies', 'Mascote', 'Extensao', 'ModoSeguro', 'Dns', 'AppLocker', 'Tasks', 'Maintenance', 'Programas', 'Performance', 'Sistema', 'Saude', 'Governor', 'Install', 'Status')) {
     . (Join-Path $aqui "lib\$modulo.ps1")
 }
 # Modo estrito so nos testes automaticos (WL_ESTRITO=1): variavel com nome
@@ -128,6 +128,7 @@ function Invoke-WLApplyAll {
         }
         $Estado.Conflitos = $conf
     }
+    Save-WLConferencia $Estado
 }
 
 function Invoke-WLInstalar {
@@ -150,8 +151,12 @@ function Invoke-WLInstalar {
     Invoke-WLApplyAll $Cfg $pasta $Windows $estado -Instalacao
     Save-WLReparos $estado
     Invoke-WLEtapa 'Limpeza completa no proximo reinicio' { Set-WLLimpezaInicial $Cfg $estado }
+    # Agora, sem esperar o reinicio: navegadores das contas de aluno deslogadas
+    # ja ficam de fabrica (as abertas, no proximo ligar).
+    Invoke-WLEtapa 'Navegadores de fabrica nas contas de aluno' { Clear-WLNavegadoresDeFabrica $Cfg $estado }
+    Save-WLConferencia $estado
     Save-WLState $estado
-    Invoke-WLEtapa 'Tarefas agendadas' { Register-WLTasks -Gerente:(Test-WLGerenteLigado $Cfg) -RaioX:([bool]$Cfg.RaioXDeMemoria) -Mascote:([bool]$Cfg.Mascote) -Perfis:([bool]$Cfg.ApagarPerfisAoLigar) }
+    Invoke-WLEtapa 'Tarefas agendadas' { Register-WLTasks -Gerente:(Test-WLGerenteLigado $Cfg) -RaioX:([bool]$Cfg.RaioXDeMemoria) -Mascote:([bool]$Cfg.Mascote) }
     Invoke-WLEtapa 'Perfis que serao apagados ao ligar' { Write-WLPerfisAoLigarPlano $Cfg $estado }
     if ($Windows.EhHome) { Write-WLLog 'Windows Home: o bloqueio de programas (AppLocker) nao existe nesta edicao.' 'AVISO' }
     Set-WLPasso 'Fim'
@@ -188,6 +193,45 @@ function Invoke-WLAplicar {
     Invoke-WLEtapa 'Reinicio de manutencao' { $null = Invoke-WLReinicioDeManutencao $Cfg $estado }
 }
 
+# Ao ligar o notebook, antes de o aluno entrar (tarefa 'Perfis ao ligar',
+# sem espera): perfis que nao ficam saem, os navegadores das contas de aluno
+# voltam de fabrica, as regras de cada conta de aluno sao gravadas e
+# conferidas e, com LimparAoLigar, as contas de aluno sao limpas por inteiro.
+# Na ordem do que o aluno ve primeiro: o navegador e as regras vem antes da
+# limpeza, que pode demorar num HD; a automanutencao do que demora (relogio,
+# drivers, servicos) fica por ultimo.
+function Invoke-WLAoLigar {
+    param([hashtable]$Cfg)
+    $estado = Get-WLState
+    Invoke-WLEtapa 'Regras do computador conferidas' { Confirm-WLCofreSalvo $Script:HKLM 'maquina' }
+    if ($Cfg.Automanutencao) { Invoke-WLEtapa 'Perfis quebrados consertados' { Invoke-WLSaudeAoLigar $Cfg $estado -Perfis } }
+    Invoke-WLEtapa 'Apagar os perfis que nao ficam' { Invoke-WLPerfisAoLigar $Cfg $estado }
+    Invoke-WLEtapa 'Navegadores de fabrica nas contas de aluno' { Clear-WLNavegadoresDeFabrica $Cfg $estado }
+    # Perfil padrao tambem: uma atualizacao grande do Windows pode trocar o
+    # NTUSER.DAT dele, e a conta nova de um aluno nasce dali.
+    Invoke-WLEtapa 'Regras das contas novas (perfil padrao)' { Update-WLDefaultProfile $Cfg }
+    Invoke-WLEtapa 'Regras das contas antes de o aluno entrar' { Update-WLAllProfiles $Cfg $estado -PermitirMontar }
+    Save-WLConferencia $estado
+    Save-WLState $estado
+    if ($Cfg.LimparAoLigar) {
+        Invoke-WLEtapa 'Limpeza de fabrica das contas de aluno' { Invoke-WLProfileResets $Cfg $estado -AoLigar }
+        Invoke-WLEtapa 'O que os alunos criaram fora do perfil' { Remove-WLItensDosAlunosForaDoPerfil $Cfg $estado }
+        Save-WLState $estado
+    }
+    if ($Cfg.Automanutencao) {
+        Invoke-WLEtapa 'Automanutencao ao ligar' { Invoke-WLSaudeAoLigar $Cfg $estado }
+        Save-WLState $estado
+    }
+}
+
+# Resultado da conferencia das regras desta execucao (VERIFICAR mostra)
+function Save-WLConferencia {
+    param([hashtable]$Estado)
+    if ($Script:WL_Simular) { return }
+    $c = $Script:WL_Conferencia
+    $Estado.ConferenciaDeRegras = @{ Em = (Get-Date).ToString('o'); Modo = $Script:WL_Modo; Regras = [int]$c.Regras; Corrigidas = [int]$c.Corrigidas; Faltando = @($c.Faltando | Select-Object -First 20) }
+}
+
 # Modo das versoes antigas (tarefa "ao conectar numa rede"). O WLFS nao
 # mexe mais em DNS; a tarefa sai na proxima instalacao.
 function Invoke-WLRede { }
@@ -202,6 +246,12 @@ function Invoke-WLManutencao {
     # atualizacao poe de volta (ex.: Copilot) sai no mesmo dia.
     Invoke-WLEtapa 'Remover os apps da lista' { Invoke-WLRemocaoDeApps $Cfg $estado }
     Save-WLState $estado
+    $ultimaSaude = $null
+    if ($estado.Saude -is [hashtable] -and $estado.Saude.Diaria -is [hashtable]) { $ultimaSaude = $estado.Saude.Diaria.Em }
+    if ($Cfg.Automanutencao -and (-not $ultimaSaude -or (Test-WLDue $ultimaSaude 0.8))) {
+        Invoke-WLEtapa 'Automanutencao diaria' { Invoke-WLSaudeDiaria $Cfg $estado }
+        Save-WLState $estado
+    }
     if ($Cfg.LimparWindows -and ([bool]$estado.LimpezaInicialPendente -or (Test-WLDue $estado.UltimaLimpezaDoWindows ([int]$Cfg.DiasEntreLimpezas)))) {
         Invoke-WLEtapa 'Limpeza do Windows' {
             Invoke-WLLimpezaDoWindows $Cfg
@@ -251,7 +301,7 @@ function Invoke-WLDesinstalar {
             Restore-WLTarefasLeves $cofreMaquina
             Restore-WLManagedBackup $Script:HKLM $cofreMaquina
         } finally { Exit-WLLock $travaShorts }
-        if (-not $Script:WL_Simular) { try { Clear-DnsClientCache -ErrorAction Stop } catch { } }  # o cache do DNS expira sozinho em minutos
+        if (-not $Script:WL_Simular) { try { Clear-DnsClientCache -ErrorAction Stop } catch { Write-WLFalhaIgnorada $_ 'Invoke-WLDesinstalar' } }  # o cache do DNS expira sozinho em minutos
         Remove-WLPadroesPasta
         Write-WLLog 'Politicas do computador e dos navegadores restauradas.' 'OK'
     }
@@ -360,11 +410,7 @@ try {
         'Manutencao'  { Invoke-WLManutencao $cfg }
         'Rede'        { Invoke-WLRede $cfg }
         'RaioX'       { $null = Invoke-WLRaioX }
-        'Perfis' {
-            $estado = Get-WLState
-            Invoke-WLEtapa 'Apagar os perfis que nao ficam' { Invoke-WLPerfisAoLigar $cfg $estado }
-            Save-WLState $estado
-        }
+        'Perfis'      { Invoke-WLAoLigar $cfg }
         'Shorts'      { Invoke-WLShorts $cfg -Pedido:$Pedido }
         'AppLockerMdm' {
             if ($Acao -notin @('Aplicar', 'Tirar')) { Write-WLLog "AppLockerMdm pede -Acao Aplicar ou Tirar (veio '$Acao')." 'ERRO'; exit 2 }
@@ -410,6 +456,6 @@ try {
     # Tecla apertada durante a instalacao fica guardada no teclado e
     # responderia sozinha a pergunta de reiniciar do Iniciar.cmd.
     if ($Modo -in @('Instalar', 'Desinstalar') -and [Environment]::UserInteractive) {
-        try { if (-not [Console]::IsInputRedirected) { $Host.UI.RawUI.FlushInputBuffer() } } catch { }  # sem teclado de console: nada a limpar
+        try { if (-not [Console]::IsInputRedirected) { $Host.UI.RawUI.FlushInputBuffer() } } catch { Write-WLFalhaIgnorada $_ 'Invoke-WLDesinstalar' }  # sem teclado de console: nada a limpar
     }
 }

@@ -58,6 +58,9 @@ $Script:WL_Problemas = New-Object System.Collections.Generic.List[string]
 $Script:WL_Reparos   = New-Object System.Collections.Generic.List[string]
 $Script:WL_Etapas    = New-Object System.Collections.Generic.List[object]
 $Script:WL_Conflitos = New-Object System.Collections.Generic.List[string]
+# Conferencia das regras gravadas (Confirm-WLRegras): quantas foram lidas de
+# volta, quantas foram regravadas e quais nao ficaram.
+$Script:WL_Conferencia = @{ Regras = 0; Corrigidas = 0; Faltando = (New-Object System.Collections.Generic.List[string]) }
 $Script:WL_Gestao    = $null    # Get-WLGestao: dominio, Entra ID, MDM, GPO
 $Script:WL_RespeitarGestao = $false
 $Script:WL_Hardware  = $null

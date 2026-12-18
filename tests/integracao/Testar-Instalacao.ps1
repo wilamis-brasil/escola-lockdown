@@ -181,6 +181,7 @@ if (Test-Path -LiteralPath $saida) { Remove-Item -LiteralPath $saida -Recurse -F
 New-Item -ItemType Directory -Path $pacote -Force -ErrorAction Stop | Out-Null
 Copy-Item -Path (Join-Path $repo '*.bat') -Destination $pacote -ErrorAction Stop
 Copy-Item -Path (Join-Path $repo 'src') -Destination $pacote -Recurse -ErrorAction Stop
+Copy-Item -Path (Join-Path $repo 'qa') -Destination $pacote -Recurse -ErrorAction Stop
 $cfgArq = Join-Path $pacote 'src\config.psd1'
 $cfg = [IO.File]::ReadAllText($cfgArq)
 $novo = $cfg -replace 'ContasExcluidas = @\(', ("ContasExcluidas = @('{0}'" -f $env:USERNAME)
@@ -376,6 +377,22 @@ Confere 'INSTALAR nao pediu ao Windows para reler a rede' (-not ($rInstalar.Linh
 # Uma tarefa antiga de troca de rede, se sobrar, nao faz nada e sai sem erro
 $r = Invoke-Passo 'Modo Rede (versoes antigas)' { Invoke-Instalado 'Rede' }
 Confere 'Modo Rede termina com codigo 0' ($r.Codigo -eq 0) "codigo $($r.Codigo)"
+
+# --- QA do notebook, parte automatica: roda inteira na maquina instalada e
+# nenhuma conferencia pode quebrar o proprio QA (ERRO-DO-QA da codigo 3).
+$qaArq = Join-Path $saida 'qa-automatico.txt'
+$qaSaida = @(& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $pacote 'qa\QA-Notebook.ps1') -SoAutomatico -Saida $qaArq 2>&1 | ForEach-Object { "$_" })
+$qaCodigo = $LASTEXITCODE
+$qaSaida | Out-Host
+$rel = @(if (Test-Path -LiteralPath $qaArq) { Get-Content -LiteralPath $qaArq -Encoding UTF8 })
+Confere 'QA-NOTEBOOK automatico termina sem erro do proprio QA' ($qaCodigo -eq 0) ("codigo $qaCodigo; " + (($rel -match 'ERRO-DO-QA') -join ' | '))
+Confere 'QA-NOTEBOOK grava o relatorio' ($rel.Count -gt 30) "$($rel.Count) linhas"
+Confere 'QA-NOTEBOOK identifica o notebook e o disco' ((@($rel -match '^I01 ').Count -ge 1) -and (@($rel -match '^I08 .*<- Windows').Count -eq 1))
+Confere 'QA-NOTEBOOK ve o WLFS instalado' (@($rel -match '^I13\s+PASSOU').Count -eq 1)
+Confere 'QA-NOTEBOOK ve as tarefas do WLFS' ((@($rel -match '^A01\s+PASSOU').Count -ge 5) -and (@($rel -match '^A01\s+FALHOU').Count -eq 0)) (($rel -match '^A01 ') -join ' | ')
+Confere 'QA-NOTEBOOK ve as regras conferidas' (@($rel -match '^A02\s+PASSOU').Count -eq 1) (($rel -match '^A02 ') -join ' | ')
+Confere 'QA-NOTEBOOK le as politicas do Chrome' (@($rel -match '^A04\s+FALHOU').Count -eq 0) (($rel -match '^A04 ') -join ' | ')
+Confere 'QA-NOTEBOOK traz a saida do VERIFICAR' (@($rel -match '^A11 ').Count -eq 1)
 
 # --- AppLocker pelo canal MDM do Windows: o caminho do Pro/Education que nao
 # aplica a politica local. A maquina do CI aplica a local, entao o teste forca.

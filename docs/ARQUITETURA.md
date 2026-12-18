@@ -52,13 +52,15 @@ Se existe `C:\ProgramData\EscolaLockdown`, a primeira etapa do INSTALAR roda o d
 - **Só sobe pelo UAC.** Nada contorna o UAC nem toca no antivírus.
 - **Rede intocada.** A rede da FDE pune quem usa outro DNS. O WLFS não grava DNS na placa, nem regra NRPT, nem DNS seguro no Windows ou no navegador apontando para fora; o DNS seguro do Chrome e do Edge fica `off`. Um teste lê todo o código e falha se aparecer qualquer escrita dessas. Versão antiga com `DnsFiltro` perde o filtro pelo cofre na instalação, e a tarefa `Conferir DNS` sai.
 
-## Perfis apagados ao ligar
+## Ao ligar
 
-A tarefa `Perfis ao ligar` roda no boot e na volta do início rápido (evento 27 do Kernel-Boot), antes do login, com a trava de execução. Cada perfil passa por `Select-WLPerfisAoLigar` (`Users.ps1`), nesta ordem: `ContasExcluidas`, administrador, `ContasQueFicam`, e-mail do Entra ID em `EmailsQueFicam`. O resto é apagado pelo Windows (`Win32_UserProfile`). Na dúvida, fica: sem e-mail guardado, sem nome, pasta fora de `C:\Users` ou conta aberta. Se o Windows tira o registro e deixa a pasta, a pasta sai também; se o registro fica, tenta no próximo boot.
+A tarefa `Perfis ao ligar` existe sempre e roda no boot e na volta do início rápido (evento 27 do Kernel-Boot), antes do login, com a trava de execução. Cada perfil passa por `Select-WLPerfisAoLigar` (`Users.ps1`), nesta ordem: `ContasExcluidas`, administrador, `ContasQueFicam`, e-mail do Entra ID em `EmailsQueFicam`. O resto é apagado pelo Windows (`Win32_UserProfile`). Na dúvida, fica: sem e-mail guardado, sem nome, pasta fora de `C:\Users` ou conta aberta. Conta aberta é registro carregado com algum programa da conta rodando (`Test-WLContaAberta`); registro carregado sem programa, que um serviço do Windows segura depois de o aluno sair, é conta fechada. Se o Windows tira o registro e deixa a pasta, a pasta sai também; se o registro fica, tenta no próximo boot.
+
+Ordem (`Invoke-WLAoLigar`): regras do computador conferidas, perfis quebrados, perfis que não ficam, navegadores de fábrica nas contas de aluno, regras do perfil padrão e de cada conta gravadas e lidas de volta, limpeza de fábrica das contas de aluno (`LimparAoLigar`) e, por último, a automanutenção, que pode demorar sem atrasar o que o aluno vê primeiro.
 
 ## Mascote
 
-`src\mascote\Mascote.cs` é compilado na instalação pelo .NET que vem no Windows e vai para `C:\Program Files\WLFS\Mascote.exe`. Abre sem administrador em cada conta, lê a barra de endereço do Chrome e do Edge (só leitura) e mostra o pop-up sem roubar o foco.
+`src\mascote\*.cs` são compilados na instalação pelo .NET que vem no Windows e viram `C:\Program Files\WLFS\Mascote.exe`. Abre sem administrador em cada conta, lê a barra de endereço do Chrome e do Edge (só leitura) e mostra o pop-up sem roubar o foco.
 
 Pesquisa de jogo e site com cara de jogo fora da lista são lidos pela classe `Termos`, toda local e sem rede: tira acento, troca número por letra (`j0g0`), junta letras repetidas, separa palavras coladas e aceita erro de digitação perto de um nome da lista (`src\listas\buscas-de-jogos.txt`), sempre conferindo as palavras de aula que liberam. Achou, fecha só a aba (Ctrl+W, com o navegador na frente); a mesma página 3 vezes em 20 segundos fecha o navegador. `permitidos.txt` e os sites da Seduc nunca são fechados. Os exemplos que provam isso ficam em `tests\exemplos-de-buscas.txt` e `tests\exemplos-de-sites.txt`.
 

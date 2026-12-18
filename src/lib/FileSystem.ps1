@@ -213,7 +213,7 @@ function Measure-WLFolder {
                 if ($i -is [IO.DirectoryInfo]) { if (-not (Test-WLReparsePoint $i)) { $pilha.Push($i) } }
                 elseif ($i.Name -ne 'desktop.ini') { $arq++; $bytes += $i.Length }
             }
-        } catch { }  # pasta sem acesso fica fora da conta
+        } catch { Write-WLFalhaIgnorada $_ 'Measure-WLFolder' }  # pasta sem acesso fica fora da conta
     }
     return [pscustomobject]@{ Arquivos = $arq; Bytes = $bytes }
 }
@@ -301,7 +301,7 @@ function Remove-WLOldItems {
             if ($SoDoSistema -and -not (Test-WLTrustedOwner $i.FullName)) { continue }
             Remove-WLTreeNoFollow $i.FullName
         } elseif (-not $Script:WL_Simular) {
-            try { $i.Attributes = 'Normal'; $i.Delete() } catch { }  # arquivo em uso: fica para a proxima limpeza
+            try { $i.Attributes = 'Normal'; $i.Delete() } catch { Write-WLFalhaIgnorada $_ 'Remove-WLOldItems' }  # arquivo em uso: fica para a proxima limpeza
         }
     }
 }
@@ -364,7 +364,7 @@ function Clear-WLFolderKeepToday {
 function Set-WLArquivoSeMudou {
     param([string]$Caminho, [string]$Texto)
     $atual = $null
-    if (Test-Path -LiteralPath $Caminho) { try { $atual = [IO.File]::ReadAllText($Caminho) } catch { } }  # ilegivel = diferente: o arquivo e regravado
+    if (Test-Path -LiteralPath $Caminho) { try { $atual = [IO.File]::ReadAllText($Caminho) } catch { Write-WLFalhaIgnorada $_ 'Set-WLArquivoSeMudou' } }  # ilegivel = diferente: o arquivo e regravado
     if ($atual -ceq $Texto) { return $false }
     [IO.File]::WriteAllText($Caminho, $Texto, (New-Object System.Text.UTF8Encoding($false)))
     return $true

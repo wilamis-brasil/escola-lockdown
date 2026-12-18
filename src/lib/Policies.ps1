@@ -17,7 +17,7 @@ function Set-WLSemModoAviao {
     }
     Set-WLManagedValue $m $chave 'Start' 'DWord' 4 $Cofre
     if (-not $Script:WL_Simular) {
-        try { Stop-Service -Name 'RmSvc' -Force -ErrorAction Stop -WarningAction SilentlyContinue } catch { }  # ja parado: vale no proximo boot
+        try { Stop-Service -Name 'RmSvc' -Force -ErrorAction Stop -WarningAction SilentlyContinue } catch { Write-WLFalhaIgnorada $_ 'Set-WLSemModoAviao' }  # ja parado: vale no proximo boot
     }
 }
 

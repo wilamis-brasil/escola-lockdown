@@ -35,7 +35,7 @@ function Confere {
 # 1. Mascote compilado como na instalacao, com as listas do pacote
 $cfg = Import-WLConfig $src
 $listas = Join-Path $src 'listas'
-New-WLExeCompilado (Join-Path $src 'mascote\Mascote.cs') $Script:WL_MascoteExe $Script:WL_BibliotecasDoMascote 'Mascote.exe'
+New-WLExeCompilado (Get-WLFontesDoMascote (Join-Path $src 'mascote')) $Script:WL_MascoteExe $Script:WL_BibliotecasDoMascote 'Mascote.exe'
 Confere 'Mascote.exe compilado' (Test-WLExeValido $Script:WL_MascoteExe)
 $sites = Get-WLSitesDoMascote $cfg $listas
 [void](Set-WLArquivoSeMudou (Join-Path $Script:WL_MascotePasta 'jogos.txt') (($sites -join "`r`n") + "`r`n"))

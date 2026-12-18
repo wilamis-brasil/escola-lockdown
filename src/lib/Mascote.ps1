@@ -1,7 +1,7 @@
 ﻿# Mascote do PROATI: programa do pop-up (Mascote.exe) e pausa dos Shorts
 #
 # O Mascote.exe e compilado na instalacao pelo proprio Windows (C# do .NET
-# Framework 4) a partir de mascote\Mascote.cs e fica em Arquivos de
+# Framework 4) a partir de mascote\*.cs (WL_FontesDoMascote) e fica em Arquivos de
 # Programas, onde aluno nao grava e o AppLocker ja libera. Ele roda na conta
 # do aluno, so le a barra de endereco do Chrome/Edge e mostra o pop-up.
 #
@@ -78,12 +78,18 @@ function Get-WLTextoDasPalavrasDoMascote {
     return (($linhas -join "`r`n") + "`r`n")
 }
 
+$Script:WL_LimitesDaPagina = @('PaginaCanvasNaTela', 'PaginaIframeNaTela', 'PaginaLinksDeJogo', 'PaginaParteDeLinksDeJogo',
+                                'PaginaTeclasDeAndar', 'PaginaTeclasDiferentes', 'PaginaTeclasSeguradas', 'PaginaParteDeTeclasDeAndar')
+
 function Get-WLTextoDoIniDoMascote {
     param([hashtable]$Cfg)
-    return ("Shorts={0}`r`nPausa={1}`r`nSeduc=30`r`nShortsSempre={2}`r`nTeclado={3}`r`n" -f [int]$Cfg.MinutosDeShorts, [int]$Cfg.MinutosSemShorts, [int][bool]$Cfg.ShortsBloqueados, [int][bool]$Cfg.EvitarBagunca)
+    $texto = "Shorts={0}`r`nPausa={1}`r`nSeduc=30`r`nShortsSempre={2}`r`nTeclado={3}`r`n" -f [int]$Cfg.MinutosDeShorts, [int]$Cfg.MinutosSemShorts, [int][bool]$Cfg.ShortsBloqueados, [int][bool]$Cfg.EvitarBagunca
+    # Limites da leitura das paginas (o porque de cada um esta no config.psd1)
+    foreach ($n in $Script:WL_LimitesDaPagina) { $texto += "$n=$([int]$Cfg[$n])`r`n" }
+    return $texto
 }
 
-# Bibliotecas do .NET Framework que o Mascote.cs usa
+# Bibliotecas do .NET Framework que o mascote usa
 $Script:WL_BibliotecasDoMascote = @('System', 'System.Core', 'System.Drawing', 'System.Windows.Forms', 'WindowsBase', 'UIAutomationTypes', 'UIAutomationClient')
 
 # Mascotes abertos (de qualquer conta) que sao o nosso: o Mascote.exe e o
@@ -95,11 +101,11 @@ function Get-WLMascotesAbertos {
     $saida = @()
     foreach ($p in @(Get-Process -Name 'Mascote*' -ErrorAction SilentlyContinue)) {
         $caminho = $null
-        try { $caminho = [string]$p.Path } catch { }  # processo que fechou no meio: nao e o nosso
+        try { $caminho = [string]$p.Path } catch { Write-WLFalhaIgnorada $_ 'Get-WLMascotesAbertos' }  # processo que fechou no meio: nao e o nosso
         if (-not $caminho -or -not $caminho.StartsWith($pasta, [StringComparison]::OrdinalIgnoreCase)) { continue }
         if ((Split-Path -Leaf $caminho) -notlike 'Mascote*.exe') { continue }
         $inicio = [datetime]::MinValue
-        try { $inicio = $p.StartTime } catch { }  # sem a hora: conta como antigo
+        try { $inicio = $p.StartTime } catch { Write-WLFalhaIgnorada $_ 'Get-WLMascotesAbertos' }  # sem a hora: conta como antigo
         if ($inicio -lt $Antes) { $saida += $p }
     }
     return , $saida
@@ -111,7 +117,7 @@ function Stop-WLMascote {
     param([datetime]$Antes = [datetime]::MaxValue)
     $fechados = 0
     foreach ($p in (Get-WLMascotesAbertos $Antes)) {
-        try { $p.Kill(); $null = $p.WaitForExit(5000); $fechados++ } catch { }  # ja tinha fechado sozinho
+        try { $p.Kill(); $null = $p.WaitForExit(5000); $fechados++ } catch { Write-WLFalhaIgnorada $_ 'Stop-WLMascote' }  # ja tinha fechado sozinho
     }
     return $fechados
 }
@@ -157,14 +163,25 @@ function Wait-WLTrocaDoMascote {
     if ((Test-Path -LiteralPath $Script:WL_MascoteExe) -and (Test-WLSessaoSemMascote)) { Start-WLTarefa $Script:WL_Tarefa.Mascote }
 }
 
+# Os arquivos do mascote, compilados juntos. Lista fechada: um .cs que
+# sobrou na pasta (de uma versao antiga) nunca entra no programa.
+$Script:WL_FontesDoMascote = @('Mascote.cs', 'Vigia.cs', 'Vigia.Sites.cs', 'Vigia.Navegador.cs', 'Vigia.Avisos.cs',
+                               'Termos.cs', 'Teclado.cs', 'Cartao.cs', 'Popup.cs', 'Json.cs', 'Pagina.cs', 'Hospede.cs')
+
+function Get-WLFontesDoMascote {
+    param([Parameter(Mandatory)][string]$Pasta)
+    return , @($Script:WL_FontesDoMascote | ForEach-Object { Join-Path $Pasta $_ })
+}
+
 function Install-WLMascote {
     param([hashtable]$Cfg, [string]$Pasta, [hashtable]$Estado)
     if (-not $Cfg.Mascote) { Uninstall-WLMascote; return }
     $origem = Join-Path $Pasta 'mascote'
-    $fonte = Join-Path $origem 'Mascote.cs'
-    if (-not (Test-Path -LiteralPath $fonte)) { throw "Faltam os arquivos do mascote em $origem." }
+    $fonte = Get-WLFontesDoMascote $origem
+    $faltam = @($fonte | Where-Object { -not (Test-Path -LiteralPath $_) } | ForEach-Object { Split-Path -Leaf $_ })
+    if ($faltam.Count) { throw "Faltam os arquivos do mascote em ${origem}: $($faltam -join ', ')." }
     $sites = Get-WLSitesDoMascote $Cfg (Join-Path $Pasta 'listas')
-    $hash = Get-WLHashDoTexto ([IO.File]::ReadAllText($fonte) + '|' + $Script:WL_Versao)
+    $hash = Get-WLHashDoTexto ((($fonte | ForEach-Object { [IO.File]::ReadAllText($_) }) -join '|') + '|' + $Script:WL_Versao)
     if ($Script:WL_Simular) {
         Write-WLLog ("Instalaria o mascote em {0} ({1} sites de jogo; Shorts: {2} min, pausa de {3} min)." -f $Script:WL_MascotePasta, $sites.Count, $Cfg.MinutosDeShorts, $Cfg.MinutosSemShorts) 'SIMULAR'
         return
@@ -277,7 +294,7 @@ function Test-WLMascoteAbre {
     try {
         $p = Start-Process -FilePath $Script:WL_MascoteExe -ArgumentList '/autoteste' -PassThru -WindowStyle Hidden -ErrorAction Stop
         if (-not $p.WaitForExit(20000)) {
-            try { $p.Kill() } catch { }  # ja tinha fechado
+            try { $p.Kill() } catch { Write-WLFalhaIgnorada $_ 'Test-WLMascoteAbre' }  # ja tinha fechado
             $motivo = 'o programa abriu e nao respondeu em 20 segundos'
         } elseif ($p.ExitCode -ne 0) { $motivo = "o programa fechou com o codigo $($p.ExitCode)" }
     } catch { $motivo = "o Windows nao deixou ele abrir ($($_.Exception.Message))" }
@@ -300,7 +317,7 @@ function Get-WLBloqueioDoMascote {
             $ev = @(Get-WinEvent -FilterHashtable @{ LogName = $f.Log; Id = $f.Ids; StartTime = $Desde } -ErrorAction Stop |
                 Where-Object { [string]$_.Message -match 'Mascote' }) | Select-Object -First 1
             if ($ev) { return "$($f.Nome) (evento $($ev.Id))" }
-        } catch { }  # registro vazio ou que nao existe neste Windows
+        } catch { Write-WLFalhaIgnorada $_ 'Get-WLBloqueioDoMascote' }  # registro vazio ou que nao existe neste Windows
     }
     return $null
 }
@@ -446,7 +463,7 @@ function Get-WLMascoteResumo {
     $abertos = 0
     foreach ($p in @(Get-Process -Name 'Mascote' -ErrorAction SilentlyContinue)) {
         $caminho = $null
-        try { $caminho = [string]$p.Path } catch { }  # processo que fechou no meio: nao e o nosso
+        try { $caminho = [string]$p.Path } catch { Write-WLFalhaIgnorada $_ 'Get-WLMascoteResumo' }  # processo que fechou no meio: nao e o nosso
         if ($caminho -and $caminho -ieq $Script:WL_MascoteExe) { $abertos++ }
     }
     $texto = if ($abertos) { "pop-up aberto em $abertos conta(s)" } else { 'pop-up instalado; abre quando alguem entra' }
@@ -461,6 +478,8 @@ function Get-WLMascoteResumo {
     }
     foreach ($r in (Get-WLRecadosDoMascote)) {
         if ($r.Ultimo) { $texto += "; ultimo aviso mostrado: $($r.Ultimo)" }
+        # falha que o mascote contornou sozinho: so informa (nada parou)
+        if ($r.Contornados.Count) { $texto += "; $($r.Contornados.Count) falha(s) contornada(s), a ultima: $($r.Contornados[-1])" }
         # falha mais nova que o ultimo aviso mostrado: o pop-up nao esta abrindo
         $quandoErro = $r.Erro.Substring(0, [Math]::Min(19, $r.Erro.Length))
         $quandoUltimo = $r.Ultimo.Substring(0, [Math]::Min(19, $r.Ultimo.Length))
@@ -475,6 +494,7 @@ function Get-WLMascoteResumo {
 # O que o mascote anotou nas contas abertas agora (registros carregados):
 # o ultimo aviso que apareceu e a ultima falha ao abrir um aviso. A data vem
 # no comeco ("aaaa-MM-dd HH:mm:ss"), entao comparar o texto compara a hora.
+# Contornados: as falhas que o mascote contornou sozinho (as 20 ultimas).
 function Get-WLRecadosDoMascote {
     $lista = New-Object System.Collections.Generic.List[object]
     foreach ($sid in (Get-WLSidsCarregados)) {
@@ -482,7 +502,8 @@ function Get-WLRecadosDoMascote {
         if (-not $p) { continue }
         $ultimo = ([string](Get-WLProp $p 'UltimoAviso')).Trim()
         $erro = ([string](Get-WLProp $p 'ErroDoAviso')).Trim()
-        if ($ultimo -or $erro) { $lista.Add([pscustomobject]@{ Ultimo = $ultimo; Erro = $erro }) }
+        $contornados = @(Get-WLProp $p 'Contornados' | Where-Object { $_ })
+        if ($ultimo -or $erro -or $contornados.Count) { $lista.Add([pscustomobject]@{ Ultimo = $ultimo; Erro = $erro; Contornados = $contornados }) }
     }
     return , $lista.ToArray()
 }
@@ -566,6 +587,7 @@ function Get-WLTecladoResumo {
     switch ($melhor.Touchpad) {
         1 { $partes += "touchpad ligado no Windows (religado $($melhor.TouchpadReligado) vez(es))" }
         2 { $partes += 'touchpad estava desligado; religando'; $tom = 'atencao' }
+        3 { $partes += 'touchpad desligado e a combinacao oficial do Windows (Ctrl+Win+F24) nao religou 3 vezes: o atalho desse modelo e da placa (Fn); aperte o mesmo atalho para religar'; $tom = 'atencao' }
         0 { $partes += 'o Windows nao ve touchpad de precisao (driver do fabricante): vale a tecla barrada e o Gerenciador de Dispositivos' }
         default { $partes += 'este Windows nao informa o touchpad (so o 11 24H2 em diante): vale a tecla barrada e o Gerenciador de Dispositivos' }
     }

@@ -189,7 +189,7 @@ function Get-WLServicosPorPid {
             if (-not $mapa.ContainsKey($id)) { $mapa[$id] = @() }
             $mapa[$id] += [string]$s.Name
         }
-    } catch { }  # sem a lista o raio-x sai sem nomes de servico
+    } catch { Write-WLFalhaIgnorada $_ 'Get-WLServicosPorPid' }  # sem a lista o raio-x sai sem nomes de servico
     return $mapa
 }
 
@@ -200,7 +200,7 @@ function Invoke-WLRaioX {
         $so = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
         $total = [math]::Round([double]$so.TotalVisibleMemorySize / 1MB, 1)
         $livre = [math]::Round([double]$so.FreePhysicalMemory / 1MB, 1)
-    } catch { }  # sem WMI o raio-x sai sem total e livre
+    } catch { Write-WLFalhaIgnorada $_ 'Invoke-WLRaioX' }  # sem WMI o raio-x sai sem total e livre
     $agora = Get-Date
     $texto = New-Object System.Collections.Generic.List[string]
     $texto.Add(('Raio-X de memoria em {0} (5 minutos depois de entrar)' -f (Format-WLData $agora)))
@@ -332,7 +332,7 @@ function Get-WLBootsMedidos {
             if ($ms -le 0) { continue }
             $lista += [pscustomobject]@{ Quando = $e.TimeCreated; Segundos = [int][math]::Round($ms / 1000); Dados = $dados }
         }
-    } catch { }  # log vazio ou desligado: sem medida, o VERIFICAR diz isso
+    } catch { Write-WLFalhaIgnorada $_ 'Get-WLBootsMedidos' }  # log vazio ou desligado: sem medida, o VERIFICAR diz isso
     return , $lista
 }
 
@@ -442,7 +442,7 @@ function Get-WLCulpadosDoBoot {
             $c = ConvertTo-WLCulpadoDoBoot $e.Id (ConvertFrom-WLEventoDados $e)
             if ($c -and $c.Nome) { $lista += $c }
         }
-    } catch { }  # boot sem culpado (o Get-WinEvent da erro quando nada bate) ou log desligado
+    } catch { Write-WLFalhaIgnorada $_ 'Get-WLCulpadosDoBoot' }  # boot sem culpado (o Get-WinEvent da erro quando nada bate) ou log desligado
     return , @($lista | Sort-Object Atraso -Descending)
 }
 

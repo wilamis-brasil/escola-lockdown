@@ -139,7 +139,7 @@ function Invoke-WLDesinstaladorSilencioso {
     if ($p.Args) { $sp.ArgumentList = $p.Args }
     try { $proc = Start-Process @sp } catch { return "o desinstalador nao abriu: $($_.Exception.Message)" }
     if (-not $proc.WaitForExit($Segundos * 1000)) {
-        try { $proc.Kill() } catch { }  # ja fechou sozinho
+        try { $proc.Kill() } catch { Write-WLFalhaIgnorada $_ 'Invoke-WLDesinstaladorSilencioso' }  # ja fechou sozinho
         return "o desinstalador nao terminou em $Segundos s"
     }
     return ''
@@ -158,12 +158,12 @@ function Get-WLCaminhosDoPrograma {
         $exe = $null
         if ($t.StartsWith('"')) { $fim = $t.IndexOf('"', 1); if ($fim -gt 1) { $exe = $t.Substring(1, $fim - 1) } }
         elseif ($t -match '^(.+?\.exe)') { $exe = $Matches[1] }
-        if ($exe) { try { $candidatas += [IO.Path]::GetDirectoryName($exe) } catch { } }  # caminho invalido no comando: ignorado
+        if ($exe) { try { $candidatas += [IO.Path]::GetDirectoryName($exe) } catch { Write-WLFalhaIgnorada $_ 'Get-WLCaminhosDoPrograma' } }  # caminho invalido no comando: ignorado
     }
     $saida = @()
     foreach ($c in $candidatas) {
         if (-not $c) { continue }
-        try { $saida += [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($c)).TrimEnd('\') } catch { }  # caminho invalido: ignorado
+        try { $saida += [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($c)).TrimEnd('\') } catch { Write-WLFalhaIgnorada $_ 'Get-WLCaminhosDoPrograma' }  # caminho invalido: ignorado
     }
     return , $saida
 }
@@ -202,7 +202,7 @@ function Remove-WLTarefasDaPasta {
             if (-not $exe) { continue }
             $exe = [Environment]::ExpandEnvironmentVariables($exe.Trim().Trim('"'))
             if (-not (Test-WLInside $exe $Pasta)) { continue }
-            try { Unregister-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -Confirm:$false -ErrorAction Stop } catch { }  # sem permissao: a tarefa so falha ao rodar
+            try { Unregister-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -Confirm:$false -ErrorAction Stop } catch { Write-WLFalhaIgnorada $_ 'Remove-WLTarefasDaPasta' }  # sem permissao: a tarefa so falha ao rodar
             break
         }
     }
@@ -217,7 +217,7 @@ function Remove-WLServicosDaPasta {
         if (-not $exe -or -not (Test-WLInside $exe $Pasta)) { continue }
         $n = [string](Get-WLProp $s 'Name')
         if (-not $n) { continue }
-        try { Stop-Service -Name $n -Force -ErrorAction Stop } catch { }  # ja parado
+        try { Stop-Service -Name $n -Force -ErrorAction Stop } catch { Write-WLFalhaIgnorada $_ 'Remove-WLServicosDaPasta' }  # ja parado
         $null = & sc.exe delete $n 2>&1
     }
 }
@@ -310,7 +310,7 @@ function Invoke-WLProgramasQueNaoAbrem {
 function Remove-WLProgramasQueNaoAbremDaConta {
     param($Perfil, [hashtable]$Cfg)
     $tirados = @()
-    if (-not $Cfg.TirarOQueNaoAbre -or -not (Test-WLContaAberta $Perfil.Sid)) { return , $tirados }
+    if (-not $Cfg.TirarOQueNaoAbre -or -not (Test-WLRegistroCarregado $Perfil.Sid)) { return , $tirados }
     $entradas = Get-WLEntradasDesinstalar "Registry::HKEY_USERS\$($Perfil.Sid)"
     foreach ($a in (Select-WLProgramasQueNaoAbrem $entradas $Cfg)) {
         $pasta = Get-WLPastaDoProgramaDaConta $a.Entrada $Perfil.Caminho

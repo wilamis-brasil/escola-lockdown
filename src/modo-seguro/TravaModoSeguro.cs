@@ -95,10 +95,10 @@ namespace WLFS
                         if (sc.Status == ServiceControllerStatus.Running) break;
                     }
                 }
-                catch { }   // servico ainda nao registrado: tenta de novo
+                catch (Exception) { /* servico ainda nao registrado: tenta de novo */ }
                 Thread.Sleep(100);
             }
-            try { Stop(); } catch { }   // o Windows ja esta parando o servico
+            try { Stop(); } catch (Exception) { /* o Windows ja esta parando o servico */ }
         }
 
         protected override void OnStop()
@@ -136,7 +136,7 @@ namespace WLFS
                     if (l.Length > 0 && !l.StartsWith("#")) liberadas.Add(l);
                 }
             }
-            catch { }   // sem a lista: so administradores ficam
+            catch (Exception) { liberadas.Clear(); }   // lista ilegivel (ou lida pela metade): so administradores ficam
         }
 
         void Conferir()
@@ -188,10 +188,10 @@ namespace WLFS
             string texto = "O modo de seguran\u00e7a \u00e9 s\u00f3 para o t\u00e9cnico. O notebook vai voltar ao Windows normal.";
             int resposta;
             try { WTSSendMessage(IntPtr.Zero, sessao, titulo, titulo.Length * 2, texto, texto.Length * 2, MB_ICONWARNING, AvisoSeg, out resposta, false); }
-            catch { }   // sem o aviso a conta sai do mesmo jeito
+            catch (Exception) { /* sem o aviso a conta sai do mesmo jeito */ }
             Thread.Sleep(AntesDeTirarMs);
             bool ok = false;
-            try { ok = WTSLogoffSession(IntPtr.Zero, sessao, false); } catch { }   // falhou: o log registra que a conta nao saiu
+            try { ok = WTSLogoffSession(IntPtr.Zero, sessao, false); } catch (Exception) { ok = false; }   // o log abaixo registra que a conta nao saiu
             Registrar("sessao " + sessao + (ok ? ": conta sem permissao, saiu" : ": conta sem permissao, NAO consegui tirar"));
         }
 
@@ -290,7 +290,7 @@ namespace WLFS
                 if (File.Exists(arq) && new FileInfo(arq).Length > LogMaxBytes) File.Delete(arq);
                 File.AppendAllText(arq, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + texto + "\r\n", Encoding.UTF8);
             }
-            catch { }   // sem log nao muda a trava
+            catch (Exception) { /* sem log nao muda a trava */ }
         }
 
         [StructLayout(LayoutKind.Sequential)]

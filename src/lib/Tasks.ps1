@@ -182,12 +182,12 @@ function Get-WLTarefasEsperadas {
     $nomes = @($Script:WL_Tarefa.Aplicar, $Script:WL_Tarefa.Manutencao)
     if (Test-WLGerenteLigado $Cfg) { $nomes += $Script:WL_Tarefa.Gerente }
     if ($Cfg.Mascote) { $nomes += @($Script:WL_Tarefa.Mascote, $Script:WL_Tarefa.PausaShorts) }
-    if ($Cfg.ApagarPerfisAoLigar) { $nomes += $Script:WL_Tarefa.Perfis }
+    $nomes += $Script:WL_Tarefa.Perfis
     return , $nomes
 }
 
 function Register-WLTasks {
-    param([switch]$Gerente, [switch]$RaioX, [switch]$Mascote, [switch]$Perfis)
+    param([switch]$Gerente, [switch]$RaioX, [switch]$Mascote)
     $inicio = Format-WLCarimbo (Get-Date).Date.AddHours(1) 'yyyy-MM-ddTHH:mm:ss'
     $diario = Format-WLCarimbo (Get-Date).Date.AddHours(10) 'yyyy-MM-ddTHH:mm:ss'
 
@@ -220,13 +220,13 @@ function Register-WLTasks {
         # prioridade do Windows. A limpeza nunca disputa o HD com o aluno.
         @{ Nome = $Script:WL_Tarefa.Manutencao; Xml = (New-WLTaskXml 'Limpeza das contas a cada N dias e manutencao do Windows.' $gatManut 'Manutencao' 'PT4H' 9) }
     )
-    if ($Perfis) {
-        # Sem espera: roda assim que o Windows liga (boot normal ou volta da
-        # inicializacao rapida), antes de o aluno entrar. Conta aberta nunca
-        # e apagada; fica para a proxima vez que ligar.
-        $gatPerfis = (Get-WLGatilhoXml 'Boot' 'PT0S') + "`r`n" + (Get-WLGatilhoEventoXml $consultaInicio)
-        $tarefas += @{ Nome = $Script:WL_Tarefa.Perfis; Xml = (New-WLTaskXml 'Ao ligar, apaga os perfis das contas que nao estao na lista das que ficam (alunos). Administradores, BlueLab, conta da escola, professores e conta aberta nunca.' $gatPerfis 'Perfis' 'PT30M' 4) }
-    }
+    # Sempre, sem espera: roda assim que o Windows liga (boot normal ou volta
+    # da inicializacao rapida), antes de o aluno entrar. Apaga os perfis que
+    # nao ficam (ApagarPerfisAoLigar), zera os navegadores das contas de aluno,
+    # grava e confere as regras de cada conta e, com LimparAoLigar, limpa as
+    # contas de aluno. Conta aberta nunca; fica para a proxima vez que ligar.
+    $gatPerfis = (Get-WLGatilhoXml 'Boot' 'PT0S') + "`r`n" + (Get-WLGatilhoEventoXml $consultaInicio)
+    $tarefas += @{ Nome = $Script:WL_Tarefa.Perfis; Xml = (New-WLTaskXml 'Ao ligar, antes de o aluno entrar: apaga os perfis que nao ficam, deixa os navegadores das contas de aluno de fabrica e grava e confere as regras de cada conta. Administradores, BlueLab, professores e conta aberta nunca sao apagados.' $gatPerfis 'Perfis' 'PT30M' 4) }
     if ($RaioX) {
         # 5 minutos depois de alguem entrar: so le a memoria e grava a lista
         # (alguns segundos, prioridade minima).
@@ -260,7 +260,6 @@ function Register-WLTasks {
     # Versoes antigas tinham uma tarefa que trocava o DNS ao conectar numa
     # rede. O WLFS nao mexe mais em DNS: ela sai.
     Remove-WLTarefa $Script:WL_Tarefa.Rede 'o WLFS nao mexe mais em DNS'
-    if (-not $Perfis) { Remove-WLTarefa $Script:WL_Tarefa.Perfis 'ApagarPerfisAoLigar desligado' }
     if ($Mascote) {
         # Quem ja esta logado ganha o mascote agora, sem esperar a proxima entrada
         # (cada conta aberta conta: a tarefa abre o mascote em toda sessao, e

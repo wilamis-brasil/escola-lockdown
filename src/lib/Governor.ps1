@@ -288,7 +288,7 @@ function Save-WLVigiaDispositivos {
             UltimoEm = [string]$Vigia.UltimoEm
             Erro = [string]$Vigia.Erro
         }
-    } catch { }  # sem o arquivo, so o VERIFICAR deixa de mostrar a vigia
+    } catch { Write-WLFalhaIgnorada $_ 'Save-WLVigiaDispositivos' }  # sem o arquivo, so o VERIFICAR deixa de mostrar a vigia
 }
 
 function New-WLVigiaDispositivos {
@@ -303,16 +303,16 @@ function New-WLVigiaDispositivos {
 function Get-WLPressao {
     $cpu = -1; $ram = -1
     if ($Script:WL_NativoOk) {
-        try { $cpu = [WLNativo]::ProcessadorEmUso(); $ram = [WLNativo]::MemoriaEmUso() } catch { }  # cai no WMI abaixo
+        try { $cpu = [WLNativo]::ProcessadorEmUso(); $ram = [WLNativo]::MemoriaEmUso() } catch { Write-WLFalhaIgnorada $_ 'Get-WLPressao' }  # cai no WMI abaixo
         if ($cpu -lt 0) { $cpu = 0 }   # primeira leitura: ainda sem intervalo para medir
     }
     if ($cpu -ge 0 -and $ram -ge 0) { return [pscustomobject]@{ Cpu = $cpu; Ram = $ram } }
     $cpu = 0; $ram = 0
-    try { $cpu = [int](Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'" -ErrorAction Stop).PercentProcessorTime } catch { }  # sem contador: 0, o gerente nao age nesta volta
+    try { $cpu = [int](Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'" -ErrorAction Stop).PercentProcessorTime } catch { Write-WLFalhaIgnorada $_ 'Get-WLPressao' }  # sem contador: 0, o gerente nao age nesta volta
     try {
         $os = Get-CimInstance Win32_OperatingSystem -Property FreePhysicalMemory, TotalVisibleMemorySize -ErrorAction Stop
         if ($os.TotalVisibleMemorySize -gt 0) { $ram = [int](100 - ($os.FreePhysicalMemory * 100.0 / $os.TotalVisibleMemorySize)) }
-    } catch { }  # sem contador: 0, o gerente nao age nesta volta
+    } catch { Write-WLFalhaIgnorada $_ 'Get-WLPressao' }  # sem contador: 0, o gerente nao age nesta volta
     return [pscustomobject]@{ Cpu = $cpu; Ram = $ram }
 }
 
@@ -344,7 +344,7 @@ function Save-WLReduzidos {
     }
     try {
         if ($lista.Count) { Write-WLJson (Get-WLArquivoReduzidos) $lista } else { Remove-WLJson (Get-WLArquivoReduzidos) }
-    } catch { }  # sem o arquivo, so a devolucao depois de uma queda deixa de acontecer
+    } catch { Write-WLFalhaIgnorada $_ 'Save-WLReduzidos' }  # sem o arquivo, so a devolucao depois de uma queda deixa de acontecer
 }
 
 # Devolve ao normal os programas da lista (do gerente atual ou de um anterior).
@@ -361,7 +361,7 @@ function Restore-WLReduzidos {
                 $prio = $r.Prioridade
                 if ($prio -is [string]) { $prio = [Diagnostics.ProcessPriorityClass]$prio }
                 if ($proc.StartTime.ToUniversalTime() -eq $inicio.ToUniversalTime()) { [void](Set-WLEficiencia $proc $false $prio) }
-            } catch { }  # processo fechou ou dado estranho: nada a devolver
+            } catch { Write-WLFalhaIgnorada $_ 'Restore-WLReduzidos' }  # processo fechou ou dado estranho: nada a devolver
         }
         $Reduzidos.Remove($id)
     }
@@ -413,7 +413,7 @@ function Invoke-WLGovernor {
         $voltas++
         if ($voltas % $Script:WL_GerenteLeiturasParaLimpar -eq 0) {
             [GC]::Collect()
-            if ($Script:WL_NativoOk) { try { [void][WLNativo]::EmptyWorkingSet($eu.Handle) } catch { } }  # so devolve memoria ao Windows; falhar nao muda nada
+            if ($Script:WL_NativoOk) { try { [void][WLNativo]::EmptyWorkingSet($eu.Handle) } catch { Write-WLFalhaIgnorada $_ 'Invoke-WLGovernor' } }  # so devolve memoria ao Windows; falhar nao muda nada
         }
         if (-not $gerente) { continue }
         $p = Get-WLPressao
@@ -461,7 +461,7 @@ function Get-WLDispositivosResumo {
     if (-not $Cfg.EvitarBagunca) { return $null }
     $desligados = @()
     if (Initialize-WLDispositivos) {
-        try { $desligados = @([WLDispositivos]::Conferir($false) | ForEach-Object { [string]$_.Nome }) } catch { }  # sem a leitura, fica so o batimento
+        try { $desligados = @([WLDispositivos]::Conferir($false) | ForEach-Object { [string]$_.Nome }) } catch { Write-WLFalhaIgnorada $_ 'Get-WLDispositivosResumo' }  # sem a leitura, fica so o batimento
     }
     $v = Read-WLJson $Script:WL_DispositivosArquivo
     $vivo = ConvertFrom-WLHoraUtc ([string]$v['Vivo'])

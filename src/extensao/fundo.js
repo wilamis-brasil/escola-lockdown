@@ -14,9 +14,9 @@ let ocioso = null;
 const pendentes = new Map();
 
 function desligar() {
-  if (porta) { try { porta.disconnect(); } catch (e) { } }
+  if (porta) { try { porta.disconnect(); } catch (e) { /* ja desconectada */ } }
   porta = null;
-  for (const p of pendentes.values()) { try { p.responder({}); } catch (e) { } }
+  for (const p of pendentes.values()) { try { p.responder({}); } catch (e) { /* a aba ja fechou */ } }
   pendentes.clear();
 }
 
@@ -27,7 +27,7 @@ function conectar() {
     if (!p) { return; }
     pendentes.delete(m.id);
     if (m.acao === 'fechar') {
-      chrome.tabs.remove(p.aba).catch(() => { });
+      chrome.tabs.remove(p.aba).catch(() => { /* a aba ja fechou */ });
       p.responder({ parar: true });
     } else {
       p.responder({ parar: m.acao === 'parar' });
@@ -36,7 +36,7 @@ function conectar() {
   porta.onDisconnect.addListener(() => {
     void chrome.runtime.lastError;
     porta = null;
-    for (const p of pendentes.values()) { try { p.responder({}); } catch (e) { } }
+    for (const p of pendentes.values()) { try { p.responder({}); } catch (e) { /* a aba ja fechou */ } }
     pendentes.clear();
   });
 }

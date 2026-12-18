@@ -26,7 +26,7 @@ function Update-WLPoliticaDeRede {
         $pediu = [WLFS.PoliticaDeGrupo]::RefreshPolicyEx($true, 1)
     } catch { $pediu = $false }
     if (-not $pediu) {
-        try { $null = & gpupdate.exe /target:computer /force 2>&1 } catch { }  # sem gpupdate a politica vale no proximo ciclo do Windows
+        try { $null = & gpupdate.exe /target:computer /force 2>&1 } catch { Write-WLFalhaIgnorada $_ 'Update-WLPoliticaDeRede' }  # sem gpupdate a politica vale no proximo ciclo do Windows
     }
     try { Clear-DnsClientCache -ErrorAction Stop } catch { $null = & ipconfig.exe /flushdns 2>&1 }
 }

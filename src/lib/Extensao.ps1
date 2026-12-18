@@ -249,7 +249,7 @@ function Remove-WLHostNativo {
     if ($Script:WL_Simular) { return }
     $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
     try {
-        foreach ($h in $Script:WL_ExtensaoHosts) { try { $base.DeleteSubKeyTree($h.Chave, $false) } catch { } }
+        foreach ($h in $Script:WL_ExtensaoHosts) { try { $base.DeleteSubKeyTree($h.Chave, $false) } catch { Write-WLFalhaIgnorada $_ 'Remove-WLHostNativo' } }
     } finally { $base.Close() }
 }
 
@@ -272,7 +272,7 @@ function Get-WLPontesAbertas {
     $saida = @()
     foreach ($p in @(Get-Process -Name 'Ponte*' -ErrorAction SilentlyContinue)) {
         $caminho = $null
-        try { $caminho = [string]$p.Path } catch { }  # fechou no meio
+        try { $caminho = [string]$p.Path } catch { Write-WLFalhaIgnorada $_ 'Get-WLPontesAbertas' }  # fechou no meio
         if ($caminho -and $caminho.StartsWith($pasta, [StringComparison]::OrdinalIgnoreCase) -and (Split-Path -Leaf $caminho) -like 'Ponte*.exe') { $saida += $p }
     }
     return , $saida
@@ -290,7 +290,7 @@ function Set-WLPonte {
     $hm = (Get-FileHash -LiteralPath $exe -Algorithm SHA256 -ErrorAction Stop).Hash
     if (Test-Path -LiteralPath $ponte) {
         $hp = $null
-        try { $hp = (Get-FileHash -LiteralPath $ponte -Algorithm SHA256 -ErrorAction Stop).Hash } catch { }  # ilegivel: copia de novo
+        try { $hp = (Get-FileHash -LiteralPath $ponte -Algorithm SHA256 -ErrorAction Stop).Hash } catch { Write-WLFalhaIgnorada $_ 'Set-WLPonte' }  # ilegivel: copia de novo
         if ($hp -eq $hm) { return $false }
     }
     $temp = Join-Path $pasta 'Ponte.new'
@@ -410,7 +410,7 @@ function Get-WLExtensaoResumo {
 function Uninstall-WLExtensao {
     Remove-WLHostNativo
     if ($Script:WL_Simular) { return }
-    foreach ($p in (Get-WLPontesAbertas)) { try { $p.Kill(); $null = $p.WaitForExit(5000) } catch { } }  # ja tinha fechado
+    foreach ($p in (Get-WLPontesAbertas)) { try { $p.Kill(); $null = $p.WaitForExit(5000) } catch { Write-WLFalhaIgnorada $_ 'Uninstall-WLExtensao' } }  # ja tinha fechado
     foreach ($f in @(Get-ChildItem -LiteralPath $Script:WL_MascotePasta -Filter 'Ponte*' -File -Force -ErrorAction SilentlyContinue)) {
         Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue  # a pasta inteira sai com o mascote
     }

@@ -166,7 +166,7 @@ function Wait-WLTrocaDoMascote {
 # Os arquivos do mascote, compilados juntos. Lista fechada: um .cs que
 # sobrou na pasta (de uma versao antiga) nunca entra no programa.
 $Script:WL_FontesDoMascote = @('Mascote.cs', 'Vigia.cs', 'Vigia.Sites.cs', 'Vigia.Navegador.cs', 'Vigia.Avisos.cs',
-                               'Termos.cs', 'Teclado.cs', 'Cartao.cs', 'Popup.cs', 'Json.cs', 'Pagina.cs', 'Hospede.cs')
+                               'Termos.cs', 'Teclado.cs', 'Cartao.cs', 'Popup.cs', 'Json.cs', 'Pagina.cs', 'Hospede.cs', 'Leitor.cs')
 
 function Get-WLFontesDoMascote {
     param([Parameter(Mandatory)][string]$Pasta)

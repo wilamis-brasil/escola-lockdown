@@ -109,6 +109,12 @@ namespace WLFS
             {
                 return Hospede.Rodar(Path.GetDirectoryName(Application.ExecutablePath));
             }
+            // /arvore <janela> <arquivo>: o que a acessibilidade mostra da janela
+            if (args.Length >= 3 && string.Equals(args[0], "/arvore", StringComparison.OrdinalIgnoreCase))
+            {
+                File.WriteAllText(args[2], Leitor.Arvore(new IntPtr(long.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture))), new UTF8Encoding(false));
+                return 0;
+            }
             if (args.Length >= 3 && string.Equals(args[0], "/pontuar", StringComparison.OrdinalIgnoreCase))
             {
                 return Hospede.Pontuar(args[1], args[2], args.Length > 3 ? args[3] : Path.GetDirectoryName(Application.ExecutablePath));

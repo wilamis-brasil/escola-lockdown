@@ -109,6 +109,22 @@ jobs:
       - name: Extensao no Chrome e no Edge
         run: .\tests\integracao\Testar-Extensao.ps1
 
+  # Leitura das paginas pelo mascote (acessibilidade do Windows) no Chrome
+  # e no Edge de verdade.
+  leitura:
+    needs: test
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Mascote lendo paginas no Chrome e no Edge
+        run: .\tests\integracao\Testar-Leitura.ps1
+
   # Conta comum de aluno de ponta a ponta: perfis antigos no Chrome,
   # INSTALAR, o boot (tarefa Perfis ao ligar) e o aluno abrindo o Chrome.
   conta-de-aluno:

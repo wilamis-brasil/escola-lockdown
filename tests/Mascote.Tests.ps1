@@ -455,13 +455,13 @@ Describe 'Mascote' {
         @{ Nome = 'MinutosDeYouTube'; Valor = -1; Aceita = $false }
         @{ Nome = 'MinutosDeYouTube'; Valor = 0; Aceita = $true }
         @{ Nome = 'MinutosDeYouTube'; Valor = 1; Aceita = $true }
-        @{ Nome = 'MinutosDeYouTube'; Valor = 240; Aceita = $true }
-        @{ Nome = 'MinutosDeYouTube'; Valor = 241; Aceita = $false }
+        @{ Nome = 'MinutosDeYouTube'; Valor = 480; Aceita = $true }
+        @{ Nome = 'MinutosDeYouTube'; Valor = 481; Aceita = $false }
         @{ Nome = 'MinutosDeYouTube'; Valor = 'vinte'; Aceita = $false }
-        @{ Nome = 'MinutosSemYouTube'; Valor = 4; Aceita = $false }
-        @{ Nome = 'MinutosSemYouTube'; Valor = 5; Aceita = $true }
-        @{ Nome = 'MinutosSemYouTube'; Valor = 480; Aceita = $true }
-        @{ Nome = 'MinutosSemYouTube'; Valor = 481; Aceita = $false }
+        @{ Nome = 'MinutosSemYouTube'; Valor = 0; Aceita = $false }
+        @{ Nome = 'MinutosSemYouTube'; Valor = 1; Aceita = $true }
+        @{ Nome = 'MinutosSemYouTube'; Valor = 240; Aceita = $true }
+        @{ Nome = 'MinutosSemYouTube'; Valor = 241; Aceita = $false }
         @{ Nome = 'MinutosSemYouTube'; Valor = 60.5; Aceita = $false }
         @{ Nome = 'Mascote'; Valor = 'sim'; Aceita = $false }
     ) {
@@ -494,13 +494,15 @@ Describe 'Mascote' {
             Test-WLPausaAtiva $Script:CfgM @{ Ate = $ate } | Should -BeTrue
         } finally { [Threading.Thread]::CurrentThread.CurrentCulture = $antes }
     }
-    It 'lista com buraco na numeracao: o YouTube entra depois do maior numero' {
+    It 'lista com buraco na numeracao: a pausa renumera sem buraco' {
         Set-WLRegValue $Script:HKCU $Script:ListaNav '1' 'String' 'a.com' $null
         Set-WLRegValue $Script:HKCU $Script:ListaNav '5' 'String' 'b.com' $null
         $cofre = @{ $Script:IdNav = @{ Existia = $false; Valores = @{}; Aplicada = $true } }
         $estado = @{ Ate = (Get-Date).AddMinutes(5).ToUniversalTime().ToString('o') }
         Sync-WLPausaDoYouTube $Script:CfgM $estado $cofre @()
-        (Get-WLRegValue $Script:HKCU $Script:ListaNav '6').Dados | Should -Be 'youtube.com'
+        (Get-WLRegValue $Script:HKCU $Script:ListaNav '2').Dados | Should -Be 'b.com'
+        (Get-WLRegValue $Script:HKCU $Script:ListaNav '3').Dados | Should -Be 'youtube.com'
+        (Get-WLRegValue $Script:HKCU $Script:ListaNav '5').Dados | Should -Be 'm.youtube.com'
         (Get-WLRegValueNames $Script:HKCU $Script:ListaNav).Count | Should -Be 5
     }
     It 'YouTube repetido na lista: o fim da pausa tira todos e renumera' {

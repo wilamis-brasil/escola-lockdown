@@ -150,7 +150,7 @@ namespace WLFS
                 string oque = barraComFoco ? (EhJogo(host) ? "JOGO: mostraria o pop-up" : "barra com o foco: so o aviso de jogo vale")
                     : EhSeduc(host) ? "site da Seduc (conta os 30 min)"
                     : shortsSempre && EhShorts(host, caminho) ? "Shorts BLOQUEADOS: fecharia a aba"
-                    : EhYouTube(host) && pausaAte > DateTime.Now ? "YouTube EM PAUSA: fecharia a aba
+                    : EhYouTube(host) && pausaAte > DateTime.Now ? "YouTube EM PAUSA: fecharia a aba"
                     : busca != null ? "BUSCA DE JOGO: fecharia a aba (" + Motivo(busca) + ")"
                     : EhJogo(host) ? "JOGO: mostraria o pop-up"
                     : site != null ? "CARA DE SITE DE JOGO: fecharia a aba (" + Motivo(site) + ")"

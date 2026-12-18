@@ -81,7 +81,7 @@ $avisos = @(
     @{ N = 'nao-2'; H = 0; T = @('Acesso bloqueado', (& $u 'A professora n\u00e3o viu. Eu vi. Eu sempre vejo.'), (& $u 'naaaah. Site de jogo n\u00e3o abre no notebook da escola.')) },
     @{ N = 'palavra'; H = 0; T = @('Busca bloqueada', (& $u 'Pesquisar jogo n\u00e3o \u00e9 estudar. Boa tentativa.'), 'Fechei o Chrome. Pode abrir de novo, pra estudar.') },
     @{ N = 'feliz'; H = 1; T = @('Seduc', '30 minutos estudando. Quem diria.', (& $u 'Olha s\u00f3. Ainda tem esperan\u00e7a pra voc\u00ea.')) },
-    @{ N = 'shorts'; H = 2; T = @('Shorts em pausa', (& $u 'O algoritmo agradece seu tempo. Ele n\u00e3o vai devolver.'), (& $u 'Deu 10 minutos rolando o dedo, ent\u00e3o fechei o navegador. Os Shorts voltam \u00e0s 15:40.')) },
+    @{ N = 'youtube'; H = 2; T = @('YouTube em pausa', (& $u 'O algoritmo agradece seu tempo. Ele n\u00e3o vai devolver.'), (& $u 'Deu 60 minutos seguidos de YouTube, ent\u00e3o fechei a aba. Ele volta \u00e0s 15:40.')) },
     @{ N = 'faxina'; H = 1; T = @('Faxina', 'Em 2 minutos o navegador fecha.', (& $u 'Salve o que importa. O resto eu apago sem d\u00f3.')) }
 )
 foreach ($a in $avisos) {

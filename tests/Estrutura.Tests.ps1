@@ -248,7 +248,6 @@ Describe 'Leitura das paginas pelo mascote' {
         Mock Set-WLManagedList { $Script:Listas["$Chave"] = @($Valores) }
         $Script:WL_PausaAtiva = $false
         $l = [pscustomobject]@{ Bloqueados = @('a.com'); Permitidos = @() }
-        $Script:HKLM = $Script:HKLMOriginal
         Set-WLBrowserPolicies (ConvertTo-WLConfig @{}) @{} $l
         foreach ($c in @($Script:WL_ChaveChrome, $Script:WL_ChaveEdge)) {
             $Script:Listas.ContainsKey("$c\ExtensionInstallForcelist") | Should -BeFalse

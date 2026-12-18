@@ -206,8 +206,8 @@ try {
 
     # ===== C01-C05: config ruim (tabela de decisao e fronteiras). Nada muda.
     $ruins = [ordered]@{
-        'C01 MinutosDeYouTube = 241 (acima do maximo)' = [ordered]@{ '(?m)^(\s*MinutosDeYouTube\s*=\s*)10' = '${1}241' }
-        'C02 MinutosSemYouTube = 4 (abaixo do minimo)' = [ordered]@{ '(?m)^(\s*MinutosSemYouTube\s*=\s*)60' = '${1}4' }
+        'C01 MinutosDeYouTube = 481 (acima do maximo)' = [ordered]@{ '(?m)^(\s*MinutosDeYouTube\s*=\s*)60' = '${1}481' }
+        'C02 MinutosSemYouTube = 0 (abaixo do minimo)' = [ordered]@{ '(?m)^(\s*MinutosSemYouTube\s*=\s*)10' = '${1}0' }
         'C03 Mascote = texto em vez de $true'         = [ordered]@{ '(?m)^(\s*Mascote\s*=\s*)\$true' = '${1}''sim''' }
         'C04 config com erro de digitacao'            = [ordered]@{ '(?m)^(\s*Mascote\s*=\s*)\$true' = '${1}$$true +' }
         'C05 ModoAppLocker desconhecido'              = [ordered]@{ "ModoAppLocker = 'Bloquear'" = "ModoAppLocker = 'Travar'" }
@@ -267,7 +267,7 @@ try {
     $r = Invoke-Passo 'C10 VERIFICAR da pasta com acento' { Invoke-Bat $pacote 'VERIFICAR.bat' }
     Confere 'C10' 'VERIFICAR termina com codigo 0' ($r.Codigo -eq 0) "codigo $($r.Codigo)"
     $listaBase = Get-ListaChrome
-    Confere 'C10' 'lista do Chrome sem Shorts antes da pausa' ($listaBase -notcontains 'youtube.com/shorts')
+    Confere 'C10' 'antes da pausa: Shorts na lista e o YouTube fora' ($listaBase -contains 'youtube.com/shorts' -and $listaBase -notcontains 'www.youtube.com')
 
     # ===== C12: atualizar por cima de uma 2.0.0 (sobras da extensao antiga)
     New-Item -ItemType Directory -Path (Join-Path $raiz 'extensao-mascote') -Force | Out-Null

@@ -19,7 +19,8 @@ namespace WLFS
     //  3. alguem jogando: muitas teclas de andar (WASD, setas), seguradas,
     //     quase nenhuma outra, com alguma coisa grande ocupando a tela.
     // Palavra de aula no nome (aprender, escola, matematica...) libera, a
-    // nao ser que o nome tambem diga desbloqueado. Anuncio, video, login e
+    // nao ser que o nome tambem diga desbloqueado ou que o titulo traga o
+    // nome de um jogo ou de um site de jogos (Roblox, Friv), como na busca. Anuncio, video, login e
     // aviso de cookies nunca contam como jogo. Uma palavra sozinha, um
     // canvas sozinho ou o teclado sozinho nunca fecham nada.
     internal static class Pagina
@@ -196,7 +197,8 @@ namespace WLFS
             if (topo == null) { topo = quadros[0]; }
             string nome = Junta(topo, "ti", "de");
             Termos.Achado a = termos.Ver(nome);
-            bool deAula = (a.Libera || TermosDeAula.Ver(nome).Libera) && !a.Agrava;
+            bool nomeDeJogo = termos.Ver(Campos.Txt(topo, "ti")).Forte;
+            bool deAula = (a.Libera || TermosDeAula.Ver(nome).Libera) && !a.Agrava && !nomeDeJogo;
             if (deAula) { return r; }
             bool jogo = DizJogo(a);
             if (!jogo)

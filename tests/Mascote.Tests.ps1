@@ -378,6 +378,46 @@ Describe 'Mascote' {
         $n | Should -BeGreaterThan 250
         $erros | Should -BeNullOrEmpty
     }
+    It 'sites de tests\sites-reais.txt pelas listas e pelo endereco: nenhum site de estudo barrado' -Skip:($PSVersionTable.PSEdition -ne 'Desktop') {
+        if (-not $Script:Exe -or -not (Test-Path -LiteralPath $Script:Exe)) { Set-ItResult -Skipped -Because 'o programa nao compilou'; return }
+        $asm = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($Script:Exe))
+        $tipo = $asm.GetType('WLFS.Termos')
+        $cfg = Import-WLConfig $Script:Src
+        $linhas = (Get-WLTextoDasPalavrasDoMascote $cfg (Join-Path $Script:Src 'listas')) -split "`r`n"
+        $termos = $tipo.GetMethod('Ler', [Reflection.BindingFlags]'NonPublic, Static').Invoke($null, [object[]]@(, [string[]]$linhas))
+        $site = $tipo.GetMethod('Site', [Reflection.BindingFlags]'NonPublic, Instance')
+        $ler = { param($n) @(Get-Content -LiteralPath (Join-Path $Script:Src "listas\$n") -Encoding UTF8 | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ -and -not $_.StartsWith('#') }) }
+        $barrados = @(foreach ($n in $cfg.ListasDeBloqueio.Keys) { if ($cfg.ListasDeBloqueio[$n]) { & $ler $n } })
+        $permitidos = @(& $ler 'permitidos.txt')
+        $naLista = {
+            param($endereco, $lista)
+            $hostx = ($endereco -split '/', 2)[0]
+            foreach ($d in $lista) {
+                if ($d.Contains('/')) { if ($endereco.StartsWith($d) -or $endereco.StartsWith("www.$d")) { return $true } }
+                elseif ($hostx -eq $d -or $hostx.EndsWith(".$d")) { return $true }
+            }
+            return $false
+        }
+        $conta = @{}
+        $errados = @()
+        foreach ($l in (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'sites-reais.txt') -Encoding UTF8)) {
+            if (-not $l.Trim() -or $l.StartsWith('#')) { continue }
+            $rotulo, $url = $l.Trim() -split '\s+', 2
+            $endereco = ($url -replace '^https?://', '').ToLowerInvariant()
+            $hostx, $caminho = $endereco -split '/', 2
+            $caminho = if ($null -ne $caminho) { '/' + $caminho } else { '' }
+            $camada = if (& $naLista $endereco $permitidos) { '' }
+                      elseif (& $naLista $endereco $barrados) { 'lista' }
+                      elseif ($null -ne $site.Invoke($termos, [object[]]@($hostx, $caminho))) { 'endereco' }
+                      else { '' }
+            $chave = "$rotulo $(if ($camada) { $camada } else { 'livre' })"
+            $conta[$chave] = 1 + [int]$conta[$chave]
+            if ($rotulo -eq 'estudo' -and $camada) { $errados += "$url ($camada)" }
+        }
+        Write-Host ('sites-reais pelas listas e pelo endereco: ' + ((@($conta.Keys | Sort-Object) | ForEach-Object { "$_=$($conta[$_])" }) -join ', '))
+        $errados | Should -BeNullOrEmpty
+        [int]$conta['jogo lista'] | Should -BeGreaterThan 90
+    }
     It 'jogo dentro da pagina, duas provas juntas: <Caso>' -Skip:($PSVersionTable.PSEdition -ne 'Desktop') -ForEach @(
         @{ Caso = 'canvas de jogo e jogo no titulo'; Esperado = 'fechar'; Quadros = @(@{ ti = 'Jogos de corrida'; cvp = 70; cvn = 'game-canvas' }) }
         @{ Caso = 'canvas de jogo sozinho'; Esperado = 'ok'; Quadros = @(@{ ti = 'Minha pagina'; cvp = 70; cvn = 'game-canvas' }) }
@@ -391,6 +431,9 @@ Describe 'Mascote' {
         @{ Caso = 'iframe de anuncio'; Esperado = 'ok'; Quadros = @(@{ ti = 'Jogos gratis'; fr = @('doubleclick.net/jogos 60') }) }
         @{ Caso = 'iframe de video'; Esperado = 'ok'; Quadros = @(@{ ti = 'Jogos gratis'; fr = @('www.youtube.com/embed/x 60'); frn = 'player' }) }
         @{ Caso = 'portal de jogos'; Esperado = 'fechar'; Quadros = @(@{ ti = 'Jogos gratis'; lk = 50; lkj = 40 }) }
+        @{ Caso = 'portal com nome de site de jogos e palavra de aula no cabecalho'; Esperado = 'fechar'; Quadros = @(@{ ti = 'Friv: A Maior Lista de Jogos Friv'; de = 'Populares | Novos'; lk = 256; lkj = 255 }) }
+        @{ Caso = 'pagina de aula sobre um jogo, sem prova'; Esperado = 'ok'; Quadros = @(@{ ti = 'Roblox - Wikipedia'; de = 'Historia | Educacao'; lk = 557; lkj = 33; cvp = 3 }) }
+        @{ Caso = 'jogos olimpicos, muitos links'; Esperado = 'ok'; Quadros = @(@{ ti = 'Jogos Olimpicos - Wikipedia'; lk = 706; lkj = 333 }) }
         @{ Caso = 'site com poucos links de jogo'; Esperado = 'ok'; Quadros = @(@{ ti = 'Jogos gratis'; lk = 200; lkj = 40 }) }
         @{ Caso = 'teclas de jogo e algo grande'; Esperado = 'fechar'; Quadros = @(@{ ti = 'Pagina'; cvp = 70; cvn = 'tela'; kb = @{ m = 60; d = 4; h = 20; o = 2 } }) }
         @{ Caso = 'teclas de jogo sozinhas'; Esperado = 'ok'; Quadros = @(@{ ti = 'Pagina'; kb = @{ m = 60; d = 4; h = 20; o = 2 } }) }

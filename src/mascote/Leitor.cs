@@ -48,6 +48,22 @@ namespace WLFS
             return p;
         }
 
+        // So o que a decisao usa vem do navegador: quadros, imagens e canvas,
+        // links e cabecalhos. O texto corrido da pagina, que e quase tudo
+        // numa pagina grande, fica la.
+        private static Condition filtro;
+        private static Condition Filtro()
+        {
+            if (filtro != null) { return filtro; }
+            List<Condition> c = new List<Condition>();
+            c.Add(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document));
+            c.Add(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Image));
+            c.Add(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink));
+            foreach (string h in Cabecalho) { c.Add(new PropertyCondition(AutomationElement.LocalizedControlTypeProperty, h, PropertyConditionFlags.IgnoreCase)); }
+            filtro = new OrCondition(c.ToArray());
+            return filtro;
+        }
+
         private static string Txt(AutomationElement e, AutomationProperty p)
         {
             try
@@ -79,6 +95,7 @@ namespace WLFS
             AutomationElement doc = PaginaDaFrente(janela);
             if (doc == null) { return quadros; }
             CacheRequest pedido = Pedido();
+            pedido.TreeFilter = Filtro();
             pedido.TreeScope = TreeScope.Subtree;
             AutomationElement raiz = doc.GetUpdatedCache(pedido);
             Rect tela = Ret(raiz);

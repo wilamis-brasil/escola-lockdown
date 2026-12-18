@@ -89,17 +89,37 @@ namespace WLFS
         }
 
         // A pagina da aba aberta: o documento de fora (RootWebArea) que
-        // aparece na tela. As abas de tras nao estao na arvore.
+        // aparece na tela. Anda so pela moldura do navegador (umas centenas
+        // de elementos) e nunca entra numa pagina: pagina grande, como um
+        // Google Docs, nao pesa aqui. As abas de tras nao estao na arvore.
+        private const int MAX_MOLDURA = 1500;
         private static AutomationElement PaginaDaFrente(IntPtr janela)
         {
             if (janela == IntPtr.Zero) { return null; }
-            AutomationElement w = AutomationElement.FromHandle(janela);
-            Condition c = new AndCondition(
-                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document),
-                new PropertyCondition(AutomationElement.AutomationIdProperty, RAIZ));
-            foreach (AutomationElement d in w.FindAll(TreeScope.Descendants, c))
+            CacheRequest p = new CacheRequest();
+            p.TreeFilter = Automation.RawViewCondition;
+            p.Add(AutomationElement.ControlTypeProperty);
+            p.Add(AutomationElement.AutomationIdProperty);
+            p.Add(AutomationElement.IsOffscreenProperty);
+            p.Add(AutomationElement.BoundingRectangleProperty);
+            TreeWalker w = TreeWalker.RawViewWalker;
+            Queue<AutomationElement> fila = new Queue<AutomationElement>();
+            fila.Enqueue(AutomationElement.FromHandle(janela).GetUpdatedCache(p));
+            int vistos = 0;
+            while (fila.Count > 0 && vistos++ < MAX_MOLDURA)
             {
-                try { if (!d.Current.IsOffscreen && !d.Current.BoundingRectangle.IsEmpty) { return d; } }
+                AutomationElement e = fila.Dequeue();
+                if (Tipo(e) == ControlType.Document && string.Equals(Txt(e, AutomationElement.AutomationIdProperty), RAIZ, StringComparison.Ordinal))
+                {
+                    bool fora = string.Equals(Txt(e, AutomationElement.IsOffscreenProperty), "True", StringComparison.OrdinalIgnoreCase);
+                    if (!fora && !Ret(e).IsEmpty) { return e; }
+                    continue;   // pagina de outra aba ou escondida: nao entra
+                }
+                try
+                {
+                    AutomationElement f = w.GetFirstChild(e, p);
+                    while (f != null) { fila.Enqueue(f); f = w.GetNextSibling(f, p); }
+                }
                 catch (Exception erroContornado) { Falhas.Contornado("Leitor.PaginaDaFrente", erroContornado); }
             }
             return null;

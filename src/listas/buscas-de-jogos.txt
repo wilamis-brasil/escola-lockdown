@@ -4,7 +4,8 @@
 # o aluno escreve para lugar nenhum.
 #
 # Como escrever (maiuscula, acento e espaco nao importam):
-#   jogos online      busca de jogo; uma palavra de aula na mesma busca
+#   jogos             palavra de busca de jogo, em qualquer lugar da busca
+#                     ("jogos online"); uma palavra de aula na mesma busca
 #                     libera ("jogos online de matematica"). As palavras de
 #                     aula ficam em PalavrasQueLiberam no config.psd1.
 #   *roblox           nome de jogo: nada libera
@@ -47,19 +48,9 @@ gamers
 gaming
 gameplay
 minecraft
-jogos online
-jogo online
-jogar online
 joga online
 jogue online
-jogos gratis
-jogo gratis
-jogos gratuitos
-jogos gratuito
 play online
-free games
-online games
-games online
 ^jogos
 ^joguinho
 ^games

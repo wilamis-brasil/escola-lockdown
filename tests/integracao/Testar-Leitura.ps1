@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Leitura das paginas pelo mascote, de ponta a ponta: Chrome e Edge de
     verdade, no modo convidado, abrem paginas de teste e o Mascote.exe le

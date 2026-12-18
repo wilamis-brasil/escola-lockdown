@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Sites de verdade (tests\sites-reais.txt) abertos no Chrome convidado e
     lidos pelo Mascote.exe, como no notebook: mede quantos sites de jogo a

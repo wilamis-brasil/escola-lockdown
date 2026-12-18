@@ -1,4 +1,4 @@
-# Comum aos testes da leitura das paginas: o Mascote.exe compilado com as
+﻿# Comum aos testes da leitura das paginas: o Mascote.exe compilado com as
 # listas e os limites do config.psd1, e a leitura de uma aba (/ler).
 
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)

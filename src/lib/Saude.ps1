@@ -394,6 +394,48 @@ function Test-WLDesligamentos {
     return @{ Ok = $true; Detalhe = "$n desligamento(s) sem aviso na semana" }
 }
 
+# ---------- Wi-Fi ----------
+# Placa de Wi-Fi que o Windows pode desligar para poupar bateria e a causa
+# mais comum de "o Wi-Fi caiu e so volta reiniciando" em notebook barato.
+# A economia fica desligada so na placa (o plano de energia nao muda).
+function Get-WLWiFiQueDorme {
+    $lista = @()
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction Stop | Where-Object { [string]$_.MediaType -eq 'Native 802.11' })) {
+        $p = Get-NetAdapterPowerManagement -Name $a.Name -ErrorAction SilentlyContinue
+        if ($p -and [string]$p.AllowComputerToTurnOffDevice -eq 'Enabled') { $lista += $a }
+    }
+    return , $lista
+}
+
+function Test-WLWiFiDorme {
+    $d = Get-WLWiFiQueDorme
+    if ($d.Count) { return @{ Ok = $false; Detalhe = "o Windows pode desligar o Wi-Fi para poupar bateria: $(($d | ForEach-Object { $_.Name }) -join ', ')" } }
+    return @{ Ok = $true; Detalhe = 'Wi-Fi sem economia que derruba a rede' }
+}
+
+function Repair-WLWiFiDorme {
+    Invoke-WLCadaItem (Get-WLWiFiQueDorme) { param($a) $a.Name } { param($a) Set-NetAdapterPowerManagement -Name $a.Name -AllowComputerToTurnOffDevice Disabled -NoRestart -ErrorAction Stop }
+}
+
+# Quedas do Wi-Fi nas ultimas 24 h com o notebook acordado. Queda a 2
+# minutos de dormir, hibernar ou desligar e o normal e nao conta.
+$Script:WL_QuedasDoWiFiLimite = 10
+function Get-WLQuedasDoWiFi {
+    $desde = (Get-Date).AddDays(-1)
+    $quedas = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-WLAN-AutoConfig/Operational'; Id = 8003; StartTime = $desde } -ErrorAction SilentlyContinue)
+    if (-not $quedas.Count) { return 0 }
+    $pausas = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = @(42, 506, 109, 1074, 6006); StartTime = $desde.AddMinutes(-2) } -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated })
+    return @($quedas | Where-Object {
+        $t = $_.TimeCreated
+        -not @($pausas | Where-Object { [math]::Abs(($_ - $t).TotalMinutes) -le 2 }).Count
+    }).Count
+}
+
+function Test-WLQuedasDoWiFi {
+    $n = Get-WLQuedasDoWiFi
+    return @{ Ok = ($n -lt $Script:WL_QuedasDoWiFiLimite); Detalhe = "$n queda(s) do Wi-Fi em 24 h com o notebook acordado" }
+}
+
 # ---------- Imagem e arquivos do Windows ----------
 
 function Test-WLArquivosDoWindows {
@@ -668,6 +710,7 @@ function Invoke-WLSaudeAoLigar {
     if ($Perfis) { $Script:WL_SaudePerfisFeitos = $true; return }
     $null = Invoke-WLConferenciaDeSaude 'Relogio' 'Hardware' { Test-WLRelogio } { Repair-WLRelogio } 'Bateria do relogio provavelmente fraca: trocar a bateria da placa.' $Estado
     $null = Invoke-WLConferenciaDeSaude 'Placa de rede' 'Rede' { Test-WLPlacaDeRede } { Repair-WLPlacaDeRede } '' $Estado -PodeSerDaGestao
+    $null = Invoke-WLConferenciaDeSaude 'Wi-Fi sem economia' 'Rede' { Test-WLWiFiDorme } { Repair-WLWiFiDorme } 'O driver do Wi-Fi nao aceita: atualizar o driver do fabricante.' $Estado -PodeSerDaGestao
     $null = Invoke-WLConferenciaDeSaude 'Dispositivos' 'Drivers' { Test-WLDispositivos } { Repair-WLDispositivos } 'Driver com defeito: reinstalar o driver do fabricante.' $Estado -PodeSerDaGestao
     if (Test-WLWindowsCliente) {
         $null = Invoke-WLConferenciaDeSaude 'Servicos' 'Servicos' { Test-WLServicos } { Repair-WLServicos } '' $Estado -PodeSerDaGestao
@@ -683,6 +726,7 @@ function Invoke-WLSaudeDiaria {
     param([hashtable]$Cfg, [hashtable]$Estado)
     $Script:WL_Saude.Clear()
     $null = Invoke-WLConferenciaDeSaude 'Endereco de rede' 'Rede' { Test-WLEndereco } { Repair-WLEndereco } 'A rede nao entrega endereco: conferir o roteador ou o Wi-Fi da escola.' $Estado
+    $null = Invoke-WLConferenciaDeSaude 'Quedas do Wi-Fi' 'Rede' { Test-WLQuedasDoWiFi } $null 'O Wi-Fi cai com o notebook ligado: atualizar o driver do Wi-Fi do fabricante ou conferir o sinal na sala.' $Estado
     $null = Invoke-WLConferenciaDeSaude 'Espaco livre' 'Disco' { Test-WLEspacoLivre } { Invoke-WLLimpezaDoWindows $Cfg } 'Pouco espaco mesmo depois da limpeza.' $Estado -Voltas 1
     $null = Invoke-WLConferenciaDeSaude 'Saude do disco' 'Hardware' { Test-WLSaudeDoDisco } $null 'Disco falhando: trocar o disco.' $Estado
     $null = Invoke-WLConferenciaDeSaude 'NTFS' 'Disco' { Test-WLNtfs } { Repair-WLNtfs } 'O conserto do NTFS roda no proximo reinicio.' $Estado -SemReconferir

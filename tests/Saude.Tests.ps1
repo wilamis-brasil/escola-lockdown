@@ -350,6 +350,33 @@ Describe 'Conferencias da automanutencao' {
             [pscustomobject]@{ Name = 'Wi-Fi'; Status = 'Up'; MediaType = 'Native 802.11'; InterfaceDescription = 'Intel Wireless' }) }
         (Test-WLPlacaDeRede).Ok | Should -BeTrue
     }
+    It 'Wi-Fi: economia de energia na placa sai; placa com cabo e Wi-Fi sem a opcao ficam' {
+        Mock Get-NetAdapter { @(
+            [pscustomobject]@{ Name = 'Wi-Fi'; Status = 'Up'; MediaType = 'Native 802.11'; InterfaceDescription = 'Realtek Wireless' },
+            [pscustomobject]@{ Name = 'Wi-Fi 2'; Status = 'Up'; MediaType = 'Native 802.11'; InterfaceDescription = 'Intel Wireless' },
+            [pscustomobject]@{ Name = 'Ethernet'; Status = 'Up'; MediaType = '802.3'; InterfaceDescription = 'Realtek PCIe' }) }
+        Mock Get-NetAdapterPowerManagement { [pscustomobject]@{ AllowComputerToTurnOffDevice = 'Enabled' } } -ParameterFilter { $Name -eq 'Wi-Fi' }
+        Mock Get-NetAdapterPowerManagement { [pscustomobject]@{ AllowComputerToTurnOffDevice = 'Unsupported' } } -ParameterFilter { $Name -eq 'Wi-Fi 2' }
+        Mock Get-NetAdapterPowerManagement { [pscustomobject]@{ AllowComputerToTurnOffDevice = 'Enabled' } } -ParameterFilter { $Name -eq 'Ethernet' }
+        Mock Set-NetAdapterPowerManagement { }
+        $t = Test-WLWiFiDorme
+        $t.Ok | Should -BeFalse
+        $t.Detalhe | Should -BeLike '*: Wi-Fi'
+        Repair-WLWiFiDorme
+        Should -Invoke Set-NetAdapterPowerManagement -Times 1 -Exactly -ParameterFilter { $Name -eq 'Wi-Fi' -and [string]$AllowComputerToTurnOffDevice -eq 'Disabled' -and $NoRestart }
+    }
+    It 'Wi-Fi: queda perto de dormir ou desligar nao conta; queda com o notebook acordado conta' {
+        $agora = Get-Date
+        $Script:Quedas = @(1..12 | ForEach-Object { [pscustomobject]@{ TimeCreated = $agora.AddMinutes(-10 * $_) } })
+        Mock Get-WinEvent { $Script:Quedas } -ParameterFilter { $FilterHashtable.Id -eq 8003 }
+        Mock Get-WinEvent { @([pscustomobject]@{ TimeCreated = $agora.AddMinutes(-10).AddSeconds(30) }, [pscustomobject]@{ TimeCreated = $agora.AddMinutes(-20).AddSeconds(-90) }, [pscustomobject]@{ TimeCreated = $agora.AddMinutes(-30) }) } -ParameterFilter { $FilterHashtable.LogName -eq 'System' }
+        Get-WLQuedasDoWiFi | Should -Be 9
+        (Test-WLQuedasDoWiFi).Ok | Should -BeFalse
+        $Script:Quedas = @($Script:Quedas | Select-Object -First 4)
+        (Test-WLQuedasDoWiFi).Ok | Should -BeTrue
+        $Script:Quedas = @()
+        Get-WLQuedasDoWiFi | Should -Be 0
+    }
     It 'conserto por item: um item que falha nao para os outros, e a falha diz qual' {
         $feitos = [System.Collections.ArrayList]::new()
         { Invoke-WLCadaItem @('a', 'b', 'c') { param($x) "item $x" } { param($x) if ($x -eq 'a') { throw 'quebrou' }; [void]$feitos.Add($x) } } | Should -Throw 'item a: quebrou'
@@ -537,17 +564,17 @@ Describe 'Conferencias da automanutencao' {
     It 'rodada ao ligar no servidor (CI) pula os servicos e grava o resultado' {
         Mock Test-WLWindowsCliente { $false }
         Mock Test-WLServicos { throw 'nao devia rodar' }
-        foreach ($f in @('Test-WLRelogio', 'Test-WLPlacaDeRede', 'Test-WLDispositivos', 'Test-WLTarefas', 'Test-WLBootPelaEmmc', 'Test-WLOrdemDoBoot')) { Mock $f { @{ Ok = $true; Detalhe = 'ok' } } }
+        foreach ($f in @('Test-WLRelogio', 'Test-WLPlacaDeRede', 'Test-WLWiFiDorme', 'Test-WLDispositivos', 'Test-WLTarefas', 'Test-WLBootPelaEmmc', 'Test-WLOrdemDoBoot')) { Mock $f { @{ Ok = $true; Detalhe = 'ok' } } }
         Mock Test-WLPerfisQuebrados { @{ Ok = $true; Detalhe = 'ok' } }
         $estado = @{}
         Invoke-WLSaudeAoLigar @{} $estado
-        $estado.Saude.AoLigar.Itens.Count | Should -Be 7
+        $estado.Saude.AoLigar.Itens.Count | Should -Be 8
         Should -Invoke Test-WLServicos -Times 0 -Exactly
         $Script:WL_Avisos | Should -Be 0
     }
     It 'ao ligar em duas partes: perfil quebrado antes de apagar perfis, o que demora depois, e o resultado junta as duas' {
         Mock Test-WLWindowsCliente { $false }
-        foreach ($f in @('Test-WLRelogio', 'Test-WLPlacaDeRede', 'Test-WLDispositivos', 'Test-WLTarefas', 'Test-WLBootPelaEmmc', 'Test-WLOrdemDoBoot')) { Mock $f { @{ Ok = $true; Detalhe = 'ok' } } }
+        foreach ($f in @('Test-WLRelogio', 'Test-WLPlacaDeRede', 'Test-WLWiFiDorme', 'Test-WLDispositivos', 'Test-WLTarefas', 'Test-WLBootPelaEmmc', 'Test-WLOrdemDoBoot')) { Mock $f { @{ Ok = $true; Detalhe = 'ok' } } }
         Mock Test-WLPerfisQuebrados { @{ Ok = $true; Detalhe = 'ok' } }
         $estado = @{}
         Invoke-WLSaudeAoLigar @{} $estado -Perfis
@@ -556,7 +583,7 @@ Describe 'Conferencias da automanutencao' {
         Invoke-WLSaudeAoLigar @{} $estado
         Should -Invoke Test-WLPerfisQuebrados -Times 1 -Exactly
         Should -Invoke Test-WLRelogio -Times 1 -Exactly
-        $estado.Saude.AoLigar.Itens.Count | Should -Be 7
+        $estado.Saude.AoLigar.Itens.Count | Should -Be 8
         $estado.Saude.AoLigar.Itens[0].Nome | Should -Be 'Perfil quebrado'
     }
     It 'boot: perfis quebrados antes de apagar perfis; relogio e drivers so depois da limpeza' {

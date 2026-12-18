@@ -29,7 +29,6 @@ namespace WLFS
             p.Add(AutomationElement.NameProperty);
             p.Add(AutomationElement.AutomationIdProperty);
             p.Add(AutomationElement.ClassNameProperty);
-            p.Add(AutomationElement.AriaRoleProperty);
             p.Add(AutomationElement.BoundingRectangleProperty);
             p.Add(AutomationElement.IsOffscreenProperty);
             p.Add(AutomationElement.HasKeyboardFocusProperty);
@@ -72,13 +71,12 @@ namespace WLFS
                 AutomationElement e = atual.Key;
                 vistos++;
                 Rect r = Rect.Empty;
-                try { r = (Rect)e.GetCachedPropertyValue(AutomationElement.BoundingRectangleProperty); } catch (Exception) { }
+                try { r = (Rect)e.GetCachedPropertyValue(AutomationElement.BoundingRectangleProperty); } catch (Exception erroContornado) { Falhas.Contornado("Leitor.Arvore", erroContornado); }
                 ControlType t = null;
-                try { t = e.Cached.ControlType; } catch (Exception) { }
+                try { t = e.Cached.ControlType; } catch (Exception erroContornado) { Falhas.Contornado("Leitor.Arvore", erroContornado); }
                 sb.Append(new string(' ', Math.Min(atual.Value, 40)));
                 sb.Append(t == null ? "?" : t.ProgrammaticName.Replace("ControlType.", ""));
                 sb.Append(" | lt=").Append(Curto(Txt(e, AutomationElement.LocalizedControlTypeProperty), 30));
-                sb.Append(" | role=").Append(Curto(Txt(e, AutomationElement.AriaRoleProperty), 30));
                 sb.Append(" | nome=").Append(Curto(Txt(e, AutomationElement.NameProperty), 80));
                 sb.Append(" | id=").Append(Curto(Txt(e, AutomationElement.AutomationIdProperty), 60));
                 sb.Append(" | classe=").Append(Curto(Txt(e, AutomationElement.ClassNameProperty), 60));

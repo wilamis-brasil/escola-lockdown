@@ -412,7 +412,8 @@ Describe 'Mascote' {
                 if ($v -is [hashtable]) { $v = & $quadro $v }
                 elseif ($v -is [array]) { $l = New-Object 'System.Collections.Generic.List[object]'; foreach ($x in $v) { $l.Add([string]$x) }; $v = $l }
                 elseif ($v -is [int]) { $v = [double]$v }
-                $d[$k] = $v
+                # sem o embrulho do PowerShell: o C# testa o tipo de verdade
+                $d[$k] = $v.psobject.BaseObject
             }
             , $d
         }
@@ -421,11 +422,11 @@ Describe 'Mascote' {
         foreach ($q in $Quadros) {
             $d = & $quadro $q
             if (-not $d.ContainsKey('top')) { $d['top'] = $primeiro }
-            $lista.Add($d)
+            $lista.Add($d.psobject.BaseObject)
             $primeiro = $false
         }
         $pagina = $asm.GetType('WLFS.Pagina')
-        $r = $pagina.GetMethod('Avaliar', $f).Invoke($null, [object[]]@($lista, $termos))
+        $r = $pagina.GetMethod('Avaliar', $f).Invoke($null, [object[]]@($lista.psobject.BaseObject, $termos))
         $r.GetType().GetField('Acao', [Reflection.BindingFlags]'NonPublic, Instance').GetValue($r) | Should -Be $Esperado
     }
     It 'o aviso diz o que foi lido: <Busca>' -Skip:($PSVersionTable.PSEdition -ne 'Desktop') -ForEach @(

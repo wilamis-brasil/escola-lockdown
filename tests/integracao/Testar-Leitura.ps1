@@ -36,10 +36,24 @@ try {
             $p = Start-Process $n.Exe -ArgumentList @("--user-data-dir=$perfil", '--no-first-run', '--no-default-browser-check', '--window-size=1366,768', '--new-window', "http://127.0.0.1:$porta$pagina") -PassThru
             Start-Sleep -Seconds 8
             $janela = (Get-Process -Name $n.Nome -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1).MainWindowHandle
-            $saida = Join-Path $pasta ("arvore-{0}{1}.txt" -f $n.Nome, $pagina.Replace('/', '-'))
-            $m = Start-Process $exe -ArgumentList @('/arvore', [string][long]$janela, $saida) -PassThru -Wait
-            Write-Host "===== $($n.Nome) $pagina (janela $janela, saida $($m.ExitCode)) ====="
-            if (Test-Path -LiteralPath $saida) { Get-Content -LiteralPath $saida -Encoding UTF8 | Select-Object -First 700 | ForEach-Object { Write-Host $_ } }
+            # O navegador so monta a arvore da pagina depois que alguem pede:
+            # le varias vezes e mede a memoria antes e depois.
+            $memAntes = (Get-Process -Name $n.Nome -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum
+            foreach ($vez in 1..4) {
+                $saida = Join-Path $pasta ("arvore-{0}{1}-{2}.txt" -f $n.Nome, $pagina.Replace('/', '-'), $vez)
+                $t0 = Get-Date
+                $m = Start-Process $exe -ArgumentList @('/arvore', [string][long]$janela, $saida) -PassThru -Wait
+                $ms = [int]((Get-Date) - $t0).TotalMilliseconds
+                $linhas = @(Get-Content -LiteralPath $saida -Encoding UTF8)
+                $mem = (Get-Process -Name $n.Nome -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum
+                Write-Host ("===== {0} {1} leitura {2}: {3} ({4} ms, memoria do navegador {5:N0} MB -> {6:N0} MB) =====" -f $n.Nome, $pagina, $vez, $linhas[-1], $ms, ($memAntes / 1MB), ($mem / 1MB))
+                if ($vez -eq 4) {
+                    # So a pagina: o que vem depois do RootWebArea
+                    $i = 0; while ($i -lt $linhas.Count -and $linhas[$i] -notmatch 'id=RootWebArea') { $i++ }
+                    $linhas | Select-Object -Skip $i -First 300 | ForEach-Object { Write-Host $_ }
+                }
+                Start-Sleep -Seconds 3
+            }
             Get-Process -Name $n.Nome -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 2
         }

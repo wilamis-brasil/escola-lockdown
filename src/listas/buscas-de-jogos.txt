@@ -1,0 +1,512 @@
+# Pesquisas e sites de jogo que o mascote barra (Google, Bing, YouTube e a
+# busca de qualquer site). Vale com FiltroDeJogosNaBusca = $true no
+# config.psd1. Tudo roda no proprio notebook, sem internet e sem mandar o que
+# o aluno escreve para lugar nenhum.
+#
+# Como escrever (maiuscula, acento e espaco nao importam):
+#   jogos online      busca de jogo; uma palavra de aula na mesma busca
+#                     libera ("jogos online de matematica"). As palavras de
+#                     aula ficam em PalavrasQueLiberam no config.psd1.
+#   *roblox           nome de jogo: nada libera
+#   @friv             nome de site de jogos: nada libera, e tambem vale no
+#                     endereco de um site fora da lista ("friv5.online")
+#   ^jogos            qualquer palavra que comece assim ("jogos360")
+#   ~tiro             junto com uma busca de jogo, nada libera ("jogos de
+#                     tiro aula" continua barrado)
+#   %online           palavra que costuma vir junto ("jogosonline"): sozinha
+#                     nao barra nada, so ajuda a separar palavras coladas
+#   =de               palavra de ligacao: so ajuda a separar palavras
+#                     coladas ("jogosdetiro" = jogos de tiro)
+#   -tetraz           palavra de verdade parecida com um nome de jogo: nunca
+#                     conta como erro de digitacao desse nome
+#
+# O mascote entende a mesma busca escrita de outro jeito: "j0g0s",
+# "JOGOOOS", "j o g o s", "jogos-online", "freefire", "juegoonline",
+# "jogooooonline", "superjogosonline", "robloks", "fortinite". Palavra
+# parecida que existe de verdade nao conta: "jogou", "jogador", "frivolo",
+# "slope", "aquario", "gameta". Os exemplos conferidos a cada versao estao
+# em tests\exemplos-de-buscas.txt e tests\exemplos-de-sites.txt.
+
+# --- Busca de jogo (palavra de aula libera) ---
+jogo
+jogos
+jogus
+jogar
+jogando
+joguinho
+joguinhos
+joguin
+jogavel
+jogatina
+gamezinho
+gamezinhos
+game
+games
+gamer
+gamers
+gaming
+gameplay
+minecraft
+jogos online
+jogo online
+jogar online
+joga online
+jogue online
+jogos gratis
+jogo gratis
+jogos gratuitos
+jogos gratuito
+play online
+free games
+online games
+games online
+^jogos
+^joguinho
+^games
+# outras linguas
+juego
+juegos
+jugar
+jugando
+jeux
+jouer
+gioco
+giochi
+giocare
+spiele
+spielen
+oyun
+oyunlar
+igra
+igri
+igry
+
+# --- Com busca de jogo, nada libera ---
+~tiro
+~tiros
+~terror
+~zumbi
+~zumbis
+~matar
+~sniper
+~fps
+~multiplayer
+~desbloqueado
+~desbloqueados
+~hack
+~hacks
+~hackeado
+~hackeados
+~cheat
+~cheats
+~mod
+~mods
+~apk
+~skins
+~pirata
+~crackeado
+~unblocked
+~unblock
+~cassino
+~casino
+~aposta
+~apostas
+~apostar
+
+# --- Sinais de site de jogos (sozinhos nao barram) ---
+%online
+%gratis
+%gratuito
+%gratuitos
+%gratuitas
+%free
+%play
+%jogue
+%jogar
+%agora
+%now
+%unblocked
+%desbloqueado
+%desbloqueados
+%io
+%top
+%mega
+%super
+%click
+%kids
+%crazy
+%cool
+%best
+%melhores
+%novos
+%html5
+%3d
+%2d
+%arcade
+%flash
+%max
+%mobile
+%pc
+%lite
+%pro
+%plus
+%new
+%classic
+%original
+%oficial
+%official
+%br
+%web
+%browser
+%navegador
+%hd
+
+# --- Ligacao (so para separar palavras coladas) ---
+=de
+=do
+=da
+=dos
+=das
+=para
+=pra
+=o
+=a
+=os
+=as
+=e
+=the
+=of
+=for
+=and
+=to
+=y
+=el
+=la
+=los
+=las
+=en
+=com
+=sem
+=no
+=na
+=um
+=uma
+
+# --- Sites de jogos (nada libera; vale tambem no titulo e no endereco) ---
+@unblocked
+@unblocked games
+@friv
+@poki
+@kizi
+@miniclip
+@y8
+@crazy games
+@click jogos
+@1001 jogos
+@cool math games
+@coolmath games
+@jogos 360
+@ojogos
+@gamejolt
+@itch io
+@armor games
+@addicting games
+@newgrounds
+@silvergames
+@gogy
+@games2jolly
+@jogos do rei
+@friv4school
+@twoplayergames
+@2 player games
+@gamepix
+@gamedistribution
+@playhop
+@yandex games
+@gameflare
+@mousebreaker
+@iogames
+@io games
+@jogos io
+@game monetize
+@now gg
+@ollie games
+@tyrones unblocked
+@classroom 6x
+@classroom6x
+@unblocked 66
+@unblocked 76
+@unblocked 77
+@unblocked 911
+@unblocked wtf
+@ubg
+@totally science
+@gimkit hacks
+
+# --- Jogos famosos (nada libera) ---
+*robux
+*vbucks
+*v bucks
+*roblox
+*free fire
+*fortnite
+*fnaf
+*five nights at freddys
+*five nights at freddy
+*five nights at freddy s
+*among us
+*subway surf
+*subway surfers
+*stumble guys
+*brawl stars
+*clash royale
+*clash of clans
+*geometry dash
+*slope game
+*slope unblocked
+*retro bowl
+*basket random
+*basketball stars
+*drift hunters
+*drift boss
+*moto x3m
+*cookie clicker
+*happy wheels
+*shell shockers
+*1v1 lol
+*smash karts
+*tunnel rush
+*bad ice cream
+*fireboy and watergirl
+*fireboy watergirl
+*papas pizzeria
+*krunker
+*bloxd
+*eaglercraft
+*slither io
+*agar io
+*paper io
+*hole io
+*wormate
+*zombs royale
+*venge io
+*minefun
+*sandboxels
+*bitlife
+*league of legends
+*grand theft auto
+*gta
+*valorant
+*pubg
+*call of duty
+*warzone
+*counter strike
+*csgo
+*dota 2
+*overwatch
+*apex legends
+*rainbow six
+*fall guys
+*rocket league
+*efootball
+*pacman
+*tetris
+*google snake
+*hollow knight
+*genshin impact
+*genshin
+*amogus
+*uno online
+*ff max
+*subway surfer
+*honkai
+*pokemon showdown
+*brookhaven
+*blox fruits
+*adopt me
+*bedwars
+*skywars
+*hypixel
+*tlauncher
+*murder mystery roblox
+*mm2 roblox
+*tower of hell
+*pet simulator
+*grow a garden roblox
+*steal a brainrot
+*99 nights in the forest
+*dress to impress roblox
+*da hood
+*arsenal roblox
+*doors roblox
+*piggy roblox
+*obby roblox
+*friday night funkin
+*fnf
+*poppy playtime
+*huggy wuggy
+*baldis basics
+*henry stickmin
+*stickman hook
+*temple run
+*dinosaur game
+*chrome dino
+*run 3
+*minecraft pe
+*minecraft apk
+*minecraft gratis
+*minecraft online
+*terraria
+*stardew valley
+*undertale
+*deltarune
+*cuphead
+*sonic exe
+*super mario
+*mario kart
+*zelda breath of the wild
+*zelda tears of the kingdom
+*clash mini
+*subway surfers online
+*clash of clans online
+*mobile legends
+*free fire max
+*fifa mobile
+*ea fc
+*dream league soccer
+*pes 2025
+*8 ball pool
+*ludo king
+*candy crush
+*plants vs zombies
+*angry birds
+*cut the rope
+*hill climb racing
+*crossy road
+*flappy bird
+*fruit ninja
+*jetpack joyride
+*traffic racer
+*car parking multiplayer
+*real racing
+*asphalt 9
+*need for speed
+*forza horizon
+*gran turismo
+*euro truck simulator
+*goat simulator
+*granny game
+*evil nun
+*ice scream
+*hello neighbor
+*bendy and the ink machine
+*rainbow friends
+*mr meat
+*the backrooms
+*fortnite gratis
+*zepeto
+*habbo
+*club penguin
+*moviestarplanet
+*gacha life
+*gacha club
+*toca boca
+*toca life
+*avakin
+*pk xd
+*sakura school simulator
+*school girls simulator
+*yandere simulator
+*bully scholarship
+*bully game
+
+# --- Palavras de verdade parecidas com nomes de jogo (nunca contam como erro de digitacao) ---
+-summergame
+-crossroad
+-crossroads
+-slithery
+-slitheroo
+-icecream
+-amotus
+-counterstroke
+-jogatana
+-supermacio
+-awaken
+-awaking
+-bastagario
+-bedward
+-bedwards
+-bedwarf
+-bedwarfs
+-bedways
+-celeto
+-clunker
+-cranker
+-cruncher
+-fortunite
+-gamesman
+-gamesmanship
+-gamesome
+-gamesomely
+-gamesomenes
+-gamest
+-gamester
+-gamesters
+-gamestres
+-kisy
+-literariamente
+-literarian
+-luteraria
+-newground
+-obstetrist
+-overcatch
+-overmatch
+-overwatcher
+-panman
+-pasman
+-picholeio
+-pickman
+-pocky
+-poky
+-quizy
+-roblon
+-sandboxes
+-schwarz
+-septeto
+-skivers
+-skiwears
+-skyward
+-skywards
+-skyways
+-supeto
+-tararia
+-tectriz
+-telaria
+-teraira
+-terapia
+-terarca
+-terario
+-teratia
+-tereria
+-tesaria
+-tethys
+-tetras
+-tetraz
+-tetric
+-tetril
+-tetrix
+-tetriz
+-tetryl
+-tetryls
+-tutriz
+-unblacked
+-unbloded
+-unblomed
+-unbloted
+-unboked
+-undertake
+-undertalk
+-unlocked
+-unloked
+-vagarious
+-vagariously

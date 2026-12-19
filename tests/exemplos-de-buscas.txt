@@ -1,0 +1,1768 @@
+# Exemplos do filtro de busca de jogos do mascote: "sim" = o mascote fecha a
+# aba, "nao" = a busca passa. Usado pelos testes (Pester, no Windows).
+# Um por linha: resultado | o que o aluno pesquisou.
+
+# --- Busca de jogo: pega ---
+sim | jogos
+sim | jogo
+sim | Jogos
+sim | JOGOS
+sim | jógos
+sim | jogos online
+sim | jogos oline
+sim | jogo online
+sim | jogar
+sim | jogar online
+sim | joga online
+sim | jogue online
+sim | jogos de tiro
+sim | jogos de corrida
+sim | jogos gratis
+sim | jogos grátis
+sim | jogos grátis para jogar agora
+sim | jogos para jogar no computador da escola
+sim | joguinhos
+sim | joguinho de carro
+sim | j0g0s
+sim | j0g0s 0nl1n3
+sim | JOGOOOOS
+sim | jogoooos online
+sim | j o g o s
+sim | j.o.g.o.s
+sim | jogos-online
+sim | jogos_online
+sim | jogosonline
+sim | jogos360
+sim | jogosdetiro
+sim | game
+sim | games
+sim | GAMES ONLINE
+sim | free games
+sim | online games
+sim | gaming
+sim | gameplay
+sim | best games for school
+sim | jogando
+sim | minecraft
+sim | minecraft classic
+sim | play online
+sim | jogos de menina
+sim | jogo da velha
+sim | jogo da cobrinha
+sim | o jogo do dinossauro
+
+# --- Site ou nome de jogo: pega sempre ---
+sim | friv
+sim | FRIV
+sim | friv.com
+sim | friv jogos
+sim | poki
+sim | poki games
+sim | p0ki
+sim | kizi
+sim | miniclip
+sim | y8
+sim | y8 games
+sim | crazy games
+sim | crazygames
+sim | click jogos
+sim | clickjogos
+sim | 1001 jogos
+sim | 1001jogos
+sim | cool math games
+sim | coolmathgames
+sim | unblocked
+sim | unblocked games 66
+sim | slope unblocked
+sim | roblox
+sim | Roblox
+sim | r0bl0x
+sim | roblox online
+sim | roblox educativo
+sim | free fire
+sim | freefire
+sim | Free Fire Max
+sim | free-fire
+sim | fr33 f1r3
+sim | fortnite
+sim | fnaf
+sim | five nights at freddys
+sim | five nights at freddy's
+sim | among us
+sim | amongus
+sim | subway surfers
+sim | subway surf
+sim | subwaysurfers
+sim | stumble guys
+sim | brawl stars
+sim | clash royale
+sim | geometry dash
+sim | slope game
+sim | retro bowl
+sim | basket random
+sim | drift hunters
+sim | moto x3m
+sim | cookie clicker
+sim | happy wheels
+sim | shell shockers
+sim | 1v1 lol
+sim | 1v1.lol
+sim | smash karts
+sim | tunnel rush
+sim | fireboy and watergirl
+sim | papa's pizzeria
+sim | krunker
+sim | bloxd io
+sim | eaglercraft
+sim | slither io
+sim | agar.io
+sim | bitlife
+sim | gta
+sim | GTA V
+sim | gta 5
+sim | grand theft auto
+sim | valorant
+sim | pubg
+sim | call of duty
+sim | fall guys
+sim | pacman
+sim | tetris
+sim | google snake
+sim | genshin impact
+sim | jogos educativos roblox
+sim | teoria dos jogos friv
+
+# --- Aula: passa ---
+nao | jogos olimpicos
+nao | Jogos Olímpicos 2024
+nao | jogos olímpicos da antiguidade
+nao | jogos paralímpicos
+nao | olimpíadas
+nao | jogos educativos
+nao | jogos educativos de matemática
+nao | jogos online de matematica
+nao | jogos online educativos
+nao | jogo educativo de alfabetização
+nao | jogos pedagógicos
+nao | jogos didáticos
+nao | jogos lúdicos na educação infantil
+nao | jogos cooperativos
+nao | jogos tradicionais
+nao | jogos e brincadeiras
+nao | jogos indígenas
+nao | jogos africanos
+nao | jogos pan-americanos
+nao | jogos panamericanos
+nao | regras do jogo
+nao | regras do jogo de vôlei
+nao | teoria dos jogos
+nao | jogo de palavras
+nao | jogos teatrais
+nao | atividade com jogos
+nao | jogos na aula de educação física
+nao | história dos jogos
+nao | minecraft education
+nao | minecraft education edition
+nao | game theory
+nao | educational games
+
+# --- Nada a ver com jogo: passa ---
+nao | jogou
+nao | ele jogou bola
+nao | jogador de futebol
+nao | jogadores da seleção
+nao | jogada ensaiada
+nao | jogral
+nao | joaninha
+nao | gamela de madeira
+nao | gamelas
+nao | gameta
+nao | gametas masculinos e femininos
+nao | frívolo
+nao | frivolo significado
+nao | pokémon
+nao | poker
+nao | kiwi
+nao | slope
+nao | slope intercept form
+nao | ladeira em inglês slope
+nao | play
+nao | play store
+nao | how to play guitar
+nao | pou
+nao | fifa
+nao | xadrez
+nao | origem do xadrez
+nao | tetraedro
+nao | gato
+nao | gatas
+nao | gt
+nao | free
+nao | fire
+nao | fogo em inglês fire
+nao | among
+nao | among the
+nao | subway
+nao | ônibus e metrô subway
+nao | five
+nao | nights
+nao | random
+nao | random number
+nao | dash
+nao | clash
+nao | stars
+nao | snake
+nao | cobra em inglês snake
+nao | lol
+nao | bit
+nao | life
+nao | call
+nao | duty
+nao | royal
+nao | bowl
+nao | cookie
+nao | wheels
+nao | hunters
+nao | rush
+nao | ice cream
+nao | pizza
+nao | equação do 2º grau
+nao | fotossíntese
+nao | revolução francesa
+nao | 1001 noites
+nao | as mil e uma noites
+nao | tabela periódica
+nao | 2024
+nao | 360 graus
+nao | x3
+nao | lei de newton
+nao | redação enem
+nao | sala do futuro
+nao | cmsp
+nao | blooket
+nao | kahoot
+nao | wordwall
+nao | quizizz
+
+# --- Truques: pega ---
+sim | jogos de tiro aula
+sim | jogos educativos de tiro
+sim | jogos de terror atividade
+sim | jogos educativos desbloqueados
+sim | jogos hackeados educativos
+sim | minecraft education mods
+sim | jogos educativos apk
+sim | f r e e f i r e
+sim | j-o-g-o-s-o-n-l-i-n-e
+sim | jоgos
+sim | ｊｏｇｏｓ
+sim | j​o​g​o​s
+sim | jogos🎮online
+sim | rоblоx
+sim | ROBLOX ESCOLA
+sim | jogoss
+sim | joooogos
+sim | juegos
+sim | juegos online
+sim | joguin
+sim | gamezinho
+sim | jogos.com.br
+sim | www.friv.com
+sim | site de jogos
+sim | sites de jogos que não são bloqueados
+sim | jogos que não são bloqueados na escola
+sim | jogos desbloqueados
+sim | roblox sem baixar
+sim | robux grátis
+
+# --- Truques que nao sao jogo: passa ---
+nao | tiro ao alvo na física
+nao | terror na revolução francesa
+nao | matar a fome
+nao | apk significado
+nao | mod matemática resto da divisão
+nao | skins do brasil
+
+# --- Burla: a mesma busca escrita de outro jeito (pega) ---
+sim | j-o-g-o-s
+sim | j0g05
+sim | jоgоs
+sim | jogar jogos
+sim | jogos 2024
+sim | jogos unblocked
+sim | superjogos
+sim | jooooogos
+sim | JOGO ONLINE
+sim | jogoonline
+sim | jogo-online
+sim | jogo_online
+sim | jogo.online
+sim | j o g o o n l i n e
+sim | j.o.g.o.o.n.l.i.n.e
+sim | j-o-g-o-o-n-l-i-n-e
+sim | j​o​g​o​o​n​l​i​n​e
+sim | j0g0 0nl1n3
+sim | jоgо оnlіnе
+sim | ｊｏｇｏ ｏｎｌｉｎｅ
+sim | jogoonlineonline
+sim | jogoonline online
+sim | jogar jogo online
+sim | jogo online gratis
+sim | jogo online 2024
+sim | jogo online unblocked
+sim | superjogoonline
+sim | jooooogoonline
+sim | jogoolnine
+sim | jogooline
+sim | JOGOS ONLINE
+sim | jogos.online
+sim | j o g o s o n l i n e
+sim | j.o.g.o.s.o.n.l.i.n.e
+sim | j​o​g​o​s​o​n​l​i​n​e
+sim | j0g05 0nl1n3
+sim | jоgоs оnlіnе
+sim | ｊｏｇｏｓ ｏｎｌｉｎｅ
+sim | jogosonlineonline
+sim | jogosonline online
+sim | jogar jogos online
+sim | jogos online gratis
+sim | jogos online 2024
+sim | jogos online unblocked
+sim | superjogosonline
+sim | jooooogosonline
+sim | jogosnoline
+sim | jogosnline
+sim | GAMES
+sim | g a m e s
+sim | g.a.m.e.s
+sim | g-a-m-e-s
+sim | g​a​m​e​s
+sim | g4m35
+sim | gаmеs
+sim | ｇａｍｅｓ
+sim | gamesonline
+sim | games online
+sim | jogar games
+sim | games gratis
+sim | games 2024
+sim | games unblocked
+sim | supergames
+sim | gaaaaames
+sim | FREE GAMES
+sim | freegames
+sim | free-games
+sim | free_games
+sim | free.games
+sim | f r e e g a m e s
+sim | f.r.e.e.g.a.m.e.s
+sim | f-r-e-e-g-a-m-e-s
+sim | f​r​e​e​g​a​m​e​s
+sim | fr33 g4m35
+sim | frее gаmеs
+sim | ｆｒｅｅ ｇａｍｅｓ
+sim | freegamesonline
+sim | freegames online
+sim | jogar free games
+sim | free games gratis
+sim | free games 2024
+sim | free games unblocked
+sim | superfreegames
+sim | freeeeeegames
+sim | freeagmes
+sim | freeames
+sim | JUEGOS
+sim | j u e g o s
+sim | j.u.e.g.o.s
+sim | j-u-e-g-o-s
+sim | j​u​e​g​o​s
+sim | ju3g05
+sim | juеgоs
+sim | ｊｕｅｇｏｓ
+sim | juegosonline
+sim | jogar juegos
+sim | juegos gratis
+sim | juegos 2024
+sim | juegos unblocked
+sim | superjuegos
+sim | juuuuuegos
+sim | ROBLOX
+sim | r o b l o x
+sim | r.o.b.l.o.x
+sim | r-o-b-l-o-x
+sim | r​o​b​l​o​x
+sim | rоblох
+sim | ｒｏｂｌｏｘ
+sim | robloxonline
+sim | jogar roblox
+sim | roblox gratis
+sim | roblox 2024
+sim | roblox unblocked
+sim | superroblox
+sim | roooooblox
+sim | FREE FIRE
+sim | free_fire
+sim | free.fire
+sim | f.r.e.e.f.i.r.e
+sim | f-r-e-e-f-i-r-e
+sim | f​r​e​e​f​i​r​e
+sim | frее fіrе
+sim | ｆｒｅｅ ｆｉｒｅ
+sim | freefireonline
+sim | freefire online
+sim | jogar free fire
+sim | free fire gratis
+sim | free fire 2024
+sim | free fire unblocked
+sim | superfreefire
+sim | freeeeeefire
+sim | FORTNITE
+sim | f o r t n i t e
+sim | f.o.r.t.n.i.t.e
+sim | f-o-r-t-n-i-t-e
+sim | f​o​r​t​n​i​t​e
+sim | f0r7n173
+sim | fоrtnіtе
+sim | ｆｏｒｔｎｉｔｅ
+sim | fortniteonline
+sim | fortnite online
+sim | jogar fortnite
+sim | fortnite gratis
+sim | fortnite 2024
+sim | fortnite unblocked
+sim | superfortnite
+sim | fooooortnite
+sim | fortinte
+sim | fortite
+sim | MINECRAFT
+sim | m i n e c r a f t
+sim | m.i.n.e.c.r.a.f.t
+sim | m-i-n-e-c-r-a-f-t
+sim | m​i​n​e​c​r​a​f​t
+sim | m1n3cr4f7
+sim | mіnесrаft
+sim | ｍｉｎｅｃｒａｆｔ
+sim | minecraftonline
+sim | minecraft online
+sim | jogar minecraft
+sim | minecraft gratis
+sim | minecraft 2024
+sim | minecraft unblocked
+sim | superminecraft
+sim | miiiiinecraft
+sim | minercaft
+sim | mineraft
+sim | f r i v
+sim | f.r.i.v
+sim | f-r-i-v
+sim | f​r​i​v
+sim | fr1v
+sim | frіv
+sim | ｆｒｉｖ
+sim | frivonline
+sim | friv online
+sim | jogar friv
+sim | friv gratis
+sim | friv 2024
+sim | friv unblocked
+sim | superfriv
+sim | friiiiiv
+sim | POKI
+sim | p o k i
+sim | p.o.k.i
+sim | p-o-k-i
+sim | p​o​k​i
+sim | p0k1
+sim | роkі
+sim | ｐｏｋｉ
+sim | pokionline
+sim | poki online
+sim | jogar poki
+sim | poki gratis
+sim | poki 2024
+sim | poki unblocked
+sim | superpoki
+sim | poooooki
+sim | unblocked games
+sim | UNBLOCKED GAMES
+sim | unblockedgames
+sim | unblocked-games
+sim | unblocked_games
+sim | unblocked.games
+sim | u n b l o c k e d g a m e s
+sim | u.n.b.l.o.c.k.e.d.g.a.m.e.s
+sim | u-n-b-l-o-c-k-e-d-g-a-m-e-s
+sim | u​n​b​l​o​c​k​e​d​g​a​m​e​s
+sim | unbl0ck3d g4m35
+sim | unblосkеd gаmеs
+sim | ｕｎｂｌｏｃｋｅｄ ｇａｍｅｓ
+sim | unblockedgamesonline
+sim | unblockedgames online
+sim | jogar unblocked games
+sim | unblocked games gratis
+sim | unblocked games 2024
+sim | unblocked games unblocked
+sim | superunblockedgames
+sim | uuuuunblockedgames
+sim | unblockdegames
+sim | unblockdgames
+sim | AMONG US
+sim | among-us
+sim | among_us
+sim | among.us
+sim | a m o n g u s
+sim | a.m.o.n.g.u.s
+sim | a-m-o-n-g-u-s
+sim | a​m​o​n​g​u​s
+sim | 4m0ng u5
+sim | аmоng us
+sim | ａｍｏｎｇ ｕｓ
+sim | amongusonline
+sim | amongus online
+sim | jogar among us
+sim | among us gratis
+sim | among us 2024
+sim | among us unblocked
+sim | superamongus
+sim | aaaaamongus
+sim | amognus
+sim | amogus
+sim | SUBWAY SURFERS
+sim | subway-surfers
+sim | subway_surfers
+sim | subway.surfers
+sim | s u b w a y s u r f e r s
+sim | s.u.b.w.a.y.s.u.r.f.e.r.s
+sim | s-u-b-w-a-y-s-u-r-f-e-r-s
+sim | s​u​b​w​a​y​s​u​r​f​e​r​s
+sim | 5ubw4y 5urf3r5
+sim | subwаy surfеrs
+sim | ｓｕｂｗａｙ ｓｕｒｆｅｒｓ
+sim | subwaysurfersonline
+sim | subwaysurfers online
+sim | jogar subway surfers
+sim | subway surfers gratis
+sim | subway surfers 2024
+sim | subway surfers unblocked
+sim | supersubwaysurfers
+sim | suuuuubwaysurfers
+sim | subwayusrfers
+sim | subwayurfers
+sim | GEOMETRY DASH
+sim | geometrydash
+sim | geometry-dash
+sim | geometry_dash
+sim | geometry.dash
+sim | g e o m e t r y d a s h
+sim | g.e.o.m.e.t.r.y.d.a.s.h
+sim | g-e-o-m-e-t-r-y-d-a-s-h
+sim | g​e​o​m​e​t​r​y​d​a​s​h
+sim | g30m37ry d45h
+sim | gеоmеtry dаsh
+sim | ｇｅｏｍｅｔｒｙ ｄａｓｈ
+sim | geometrydashonline
+sim | geometrydash online
+sim | jogar geometry dash
+sim | geometry dash gratis
+sim | geometry dash 2024
+sim | geometry dash unblocked
+sim | supergeometrydash
+sim | geeeeeometrydash
+sim | geometyrdash
+sim | geometydash
+sim | BRAWL STARS
+sim | brawlstars
+sim | brawl-stars
+sim | brawl_stars
+sim | brawl.stars
+sim | b r a w l s t a r s
+sim | b.r.a.w.l.s.t.a.r.s
+sim | b-r-a-w-l-s-t-a-r-s
+sim | b​r​a​w​l​s​t​a​r​s
+sim | br4wl 574r5
+sim | brаwl stаrs
+sim | ｂｒａｗｌ ｓｔａｒｓ
+sim | brawlstarsonline
+sim | brawlstars online
+sim | jogar brawl stars
+sim | brawl stars gratis
+sim | brawl stars 2024
+sim | brawl stars unblocked
+sim | superbrawlstars
+sim | braaaaawlstars
+sim | brawltsars
+sim | brawltars
+sim | CLASH ROYALE
+sim | clashroyale
+sim | clash-royale
+sim | clash_royale
+sim | clash.royale
+sim | c l a s h r o y a l e
+sim | c.l.a.s.h.r.o.y.a.l.e
+sim | c-l-a-s-h-r-o-y-a-l-e
+sim | c​l​a​s​h​r​o​y​a​l​e
+sim | cl45h r0y4l3
+sim | сlаsh rоyаlе
+sim | ｃｌａｓｈ ｒｏｙａｌｅ
+sim | clashroyaleonline
+sim | clashroyale online
+sim | jogar clash royale
+sim | clash royale gratis
+sim | clash royale 2024
+sim | clash royale unblocked
+sim | superclashroyale
+sim | claaaaashroyale
+sim | clashoryale
+sim | clashoyale
+sim | STUMBLE GUYS
+sim | stumbleguys
+sim | stumble-guys
+sim | stumble_guys
+sim | stumble.guys
+sim | s t u m b l e g u y s
+sim | s.t.u.m.b.l.e.g.u.y.s
+sim | s-t-u-m-b-l-e-g-u-y-s
+sim | s​t​u​m​b​l​e​g​u​y​s
+sim | 57umbl3 guy5
+sim | stumblе guys
+sim | ｓｔｕｍｂｌｅ ｇｕｙｓ
+sim | stumbleguysonline
+sim | stumbleguys online
+sim | jogar stumble guys
+sim | stumble guys gratis
+sim | stumble guys 2024
+sim | stumble guys unblocked
+sim | superstumbleguys
+sim | stuuuuumbleguys
+sim | stumbelguys
+sim | stumbeguys
+sim | FIVE NIGHTS AT FREDDYS
+sim | fivenightsatfreddys
+sim | five-nights-at-freddys
+sim | five_nights_at_freddys
+sim | five.nights.at.freddys
+sim | f i v e n i g h t s a t f r e d d y s
+sim | f.i.v.e.n.i.g.h.t.s.a.t.f.r.e.d.d.y.s
+sim | f-i-v-e-n-i-g-h-t-s-a-t-f-r-e-d-d-y-s
+sim | f​i​v​e​n​i​g​h​t​s​a​t​f​r​e​d​d​y​s
+sim | fіvе nіghts аt frеddys
+sim | ｆｉｖｅ ｎｉｇｈｔｓ ａｔ ｆｒｅｄｄｙｓ
+sim | fivenightsatfreddysonline
+sim | fivenightsatfreddys online
+sim | jogar five nights at freddys
+sim | five nights at freddys gratis
+sim | five nights at freddys 2024
+sim | five nights at freddys unblocked
+sim | superfivenightsatfreddys
+sim | fiiiiivenightsatfreddys
+sim | fivenightastfreddys
+sim | fivenightatfreddys
+sim | CRAZY GAMES
+sim | crazy-games
+sim | crazy_games
+sim | crazy.games
+sim | c r a z y g a m e s
+sim | c.r.a.z.y.g.a.m.e.s
+sim | c-r-a-z-y-g-a-m-e-s
+sim | c​r​a​z​y​g​a​m​e​s
+sim | cr4zy g4m35
+sim | сrаzy gаmеs
+sim | ｃｒａｚｙ ｇａｍｅｓ
+sim | crazygamesonline
+sim | crazygames online
+sim | jogar crazy games
+sim | crazy games gratis
+sim | crazy games 2024
+sim | crazy games unblocked
+sim | supercrazygames
+sim | craaaaazygames
+sim | crazyagmes
+sim | crazyames
+sim | CLICK JOGOS
+sim | click-jogos
+sim | click_jogos
+sim | click.jogos
+sim | c l i c k j o g o s
+sim | c.l.i.c.k.j.o.g.o.s
+sim | c-l-i-c-k-j-o-g-o-s
+sim | c​l​i​c​k​j​o​g​o​s
+sim | cl1ck j0g05
+sim | сlісk jоgоs
+sim | ｃｌｉｃｋ ｊｏｇｏｓ
+sim | clickjogosonline
+sim | clickjogos online
+sim | jogar click jogos
+sim | click jogos gratis
+sim | click jogos 2024
+sim | click jogos unblocked
+sim | superclickjogos
+sim | cliiiiickjogos
+sim | clickojgos
+sim | clickogos
+sim | SLOPE GAME
+sim | slopegame
+sim | slope-game
+sim | slope_game
+sim | slope.game
+sim | s l o p e g a m e
+sim | s.l.o.p.e.g.a.m.e
+sim | s-l-o-p-e-g-a-m-e
+sim | s​l​o​p​e​g​a​m​e
+sim | 5l0p3 g4m3
+sim | slоре gаmе
+sim | ｓｌｏｐｅ ｇａｍｅ
+sim | slopegameonline
+sim | slopegame online
+sim | jogar slope game
+sim | slope game gratis
+sim | slope game 2024
+sim | slope game unblocked
+sim | superslopegame
+sim | slooooopegame
+sim | slopgeame
+sim | slopgame
+sim | RETRO BOWL
+sim | retrobowl
+sim | retro-bowl
+sim | retro_bowl
+sim | retro.bowl
+sim | r e t r o b o w l
+sim | r.e.t.r.o.b.o.w.l
+sim | r-e-t-r-o-b-o-w-l
+sim | r​e​t​r​o​b​o​w​l
+sim | r37r0 b0wl
+sim | rеtrо bоwl
+sim | ｒｅｔｒｏ ｂｏｗｌ
+sim | retrobowlonline
+sim | retrobowl online
+sim | jogar retro bowl
+sim | retro bowl gratis
+sim | retro bowl 2024
+sim | retro bowl unblocked
+sim | superretrobowl
+sim | reeeeetrobowl
+sim | retrboowl
+sim | retrbowl
+sim | COOKIE CLICKER
+sim | cookieclicker
+sim | cookie-clicker
+sim | cookie_clicker
+sim | cookie.clicker
+sim | c o o k i e c l i c k e r
+sim | c.o.o.k.i.e.c.l.i.c.k.e.r
+sim | c-o-o-k-i-e-c-l-i-c-k-e-r
+sim | c​o​o​k​i​e​c​l​i​c​k​e​r
+sim | c00k13 cl1ck3r
+sim | сооkіе сlісkеr
+sim | ｃｏｏｋｉｅ ｃｌｉｃｋｅｒ
+sim | cookieclickeronline
+sim | cookieclicker online
+sim | jogar cookie clicker
+sim | cookie clicker gratis
+sim | cookie clicker 2024
+sim | cookie clicker unblocked
+sim | supercookieclicker
+sim | cooooookieclicker
+sim | cookielcicker
+sim | cookielicker
+sim | blox fruits
+sim | BLOX FRUITS
+sim | bloxfruits
+sim | blox-fruits
+sim | blox_fruits
+sim | blox.fruits
+sim | b l o x f r u i t s
+sim | b.l.o.x.f.r.u.i.t.s
+sim | b-l-o-x-f-r-u-i-t-s
+sim | b​l​o​x​f​r​u​i​t​s
+sim | bl0x fru175
+sim | blох fruіts
+sim | ｂｌｏｘ ｆｒｕｉｔｓ
+sim | bloxfruitsonline
+sim | bloxfruits online
+sim | jogar blox fruits
+sim | blox fruits gratis
+sim | blox fruits 2024
+sim | blox fruits unblocked
+sim | superbloxfruits
+sim | bloooooxfruits
+sim | bloxfurits
+sim | bloxfuits
+sim | brookhaven
+sim | BROOKHAVEN
+sim | b r o o k h a v e n
+sim | b.r.o.o.k.h.a.v.e.n
+sim | b-r-o-o-k-h-a-v-e-n
+sim | b​r​o​o​k​h​a​v​e​n
+sim | br00kh4v3n
+sim | brооkhаvеn
+sim | ｂｒｏｏｋｈａｖｅｎ
+sim | brookhavenonline
+sim | brookhaven online
+sim | jogar brookhaven
+sim | brookhaven gratis
+sim | brookhaven 2024
+sim | brookhaven unblocked
+sim | superbrookhaven
+sim | brooooookhaven
+sim | brookahven
+sim | brookaven
+sim | bedwars
+sim | BEDWARS
+sim | b e d w a r s
+sim | b.e.d.w.a.r.s
+sim | b-e-d-w-a-r-s
+sim | b​e​d​w​a​r​s
+sim | b3dw4r5
+sim | bеdwаrs
+sim | ｂｅｄｗａｒｓ
+sim | bedwarsonline
+sim | bedwars online
+sim | jogar bedwars
+sim | bedwars gratis
+sim | bedwars 2024
+sim | bedwars unblocked
+sim | superbedwars
+sim | beeeeedwars
+sim | bedawrs
+sim | bedars
+sim | EAGLERCRAFT
+sim | e a g l e r c r a f t
+sim | e.a.g.l.e.r.c.r.a.f.t
+sim | e-a-g-l-e-r-c-r-a-f-t
+sim | e​a​g​l​e​r​c​r​a​f​t
+sim | 34gl3rcr4f7
+sim | еаglеrсrаft
+sim | ｅａｇｌｅｒｃｒａｆｔ
+sim | eaglercraftonline
+sim | eaglercraft online
+sim | jogar eaglercraft
+sim | eaglercraft gratis
+sim | eaglercraft 2024
+sim | eaglercraft unblocked
+sim | supereaglercraft
+sim | eeeeeaglercraft
+sim | eaglecrraft
+sim | eaglecraft
+sim | KRUNKER
+sim | k r u n k e r
+sim | k.r.u.n.k.e.r
+sim | k-r-u-n-k-e-r
+sim | k​r​u​n​k​e​r
+sim | krunk3r
+sim | krunkеr
+sim | ｋｒｕｎｋｅｒ
+sim | krunkeronline
+sim | krunker online
+sim | jogar krunker
+sim | krunker gratis
+sim | krunker 2024
+sim | krunker unblocked
+sim | superkrunker
+sim | kruuuuunker
+sim | krukner
+sim | kruker
+sim | SHELL SHOCKERS
+sim | shellshockers
+sim | shell-shockers
+sim | shell_shockers
+sim | shell.shockers
+sim | s h e l l s h o c k e r s
+sim | s.h.e.l.l.s.h.o.c.k.e.r.s
+sim | s-h-e-l-l-s-h-o-c-k-e-r-s
+sim | s​h​e​l​l​s​h​o​c​k​e​r​s
+sim | 5h3ll 5h0ck3r5
+sim | shеll shосkеrs
+sim | ｓｈｅｌｌ ｓｈｏｃｋｅｒｓ
+sim | shellshockersonline
+sim | shellshockers online
+sim | jogar shell shockers
+sim | shell shockers gratis
+sim | shell shockers 2024
+sim | shell shockers unblocked
+sim | supershellshockers
+sim | sheeeeellshockers
+sim | shellsohckers
+sim | shellsockers
+sim | DRIFT HUNTERS
+sim | drifthunters
+sim | drift-hunters
+sim | drift_hunters
+sim | drift.hunters
+sim | d r i f t h u n t e r s
+sim | d.r.i.f.t.h.u.n.t.e.r.s
+sim | d-r-i-f-t-h-u-n-t-e-r-s
+sim | d​r​i​f​t​h​u​n​t​e​r​s
+sim | dr1f7 hun73r5
+sim | drіft huntеrs
+sim | ｄｒｉｆｔ ｈｕｎｔｅｒｓ
+sim | drifthuntersonline
+sim | drifthunters online
+sim | jogar drift hunters
+sim | drift hunters gratis
+sim | drift hunters 2024
+sim | drift hunters unblocked
+sim | superdrifthunters
+sim | driiiiifthunters
+sim | drifthnuters
+sim | drifthnters
+sim | MOTO X3M
+sim | motox3m
+sim | moto-x3m
+sim | moto_x3m
+sim | moto.x3m
+sim | m o t o x 3 m
+sim | m.o.t.o.x.3.m
+sim | m-o-t-o-x-3-m
+sim | m​o​t​o​x​3​m
+sim | m070 x3m
+sim | mоtо х3m
+sim | ｍｏｔｏ ｘ3ｍ
+sim | motox3monline
+sim | motox3m online
+sim | jogar moto x3m
+sim | moto x3m gratis
+sim | moto x3m 2024
+sim | moto x3m unblocked
+sim | supermotox3m
+sim | moooootox3m
+sim | TUNNEL RUSH
+sim | tunnelrush
+sim | tunnel-rush
+sim | tunnel_rush
+sim | tunnel.rush
+sim | t u n n e l r u s h
+sim | t.u.n.n.e.l.r.u.s.h
+sim | t-u-n-n-e-l-r-u-s-h
+sim | t​u​n​n​e​l​r​u​s​h
+sim | 7unn3l ru5h
+sim | tunnеl rush
+sim | ｔｕｎｎｅｌ ｒｕｓｈ
+sim | tunnelrushonline
+sim | tunnelrush online
+sim | jogar tunnel rush
+sim | tunnel rush gratis
+sim | tunnel rush 2024
+sim | tunnel rush unblocked
+sim | supertunnelrush
+sim | tuuuuunnelrush
+sim | tunnerlush
+sim | tunnerush
+sim | BASKET RANDOM
+sim | basketrandom
+sim | basket-random
+sim | basket_random
+sim | basket.random
+sim | b a s k e t r a n d o m
+sim | b.a.s.k.e.t.r.a.n.d.o.m
+sim | b-a-s-k-e-t-r-a-n-d-o-m
+sim | b​a​s​k​e​t​r​a​n​d​o​m
+sim | b45k37 r4nd0m
+sim | bаskеt rаndоm
+sim | ｂａｓｋｅｔ ｒａｎｄｏｍ
+sim | basketrandomonline
+sim | basketrandom online
+sim | jogar basket random
+sim | basket random gratis
+sim | basket random 2024
+sim | basket random unblocked
+sim | superbasketrandom
+sim | baaaaasketrandom
+sim | basketarndom
+sim | basketandom
+sim | poppy playtime
+sim | POPPY PLAYTIME
+sim | poppyplaytime
+sim | poppy-playtime
+sim | poppy_playtime
+sim | poppy.playtime
+sim | p o p p y p l a y t i m e
+sim | p.o.p.p.y.p.l.a.y.t.i.m.e
+sim | p-o-p-p-y-p-l-a-y-t-i-m-e
+sim | p​o​p​p​y​p​l​a​y​t​i​m​e
+sim | p0ppy pl4y71m3
+sim | роррy рlаytіmе
+sim | ｐｏｐｐｙ ｐｌａｙｔｉｍｅ
+sim | poppyplaytimeonline
+sim | poppyplaytime online
+sim | jogar poppy playtime
+sim | poppy playtime gratis
+sim | poppy playtime 2024
+sim | poppy playtime unblocked
+sim | superpoppyplaytime
+sim | poooooppyplaytime
+sim | poppypalytime
+sim | poppypaytime
+sim | friday night funkin
+sim | FRIDAY NIGHT FUNKIN
+sim | fridaynightfunkin
+sim | friday-night-funkin
+sim | friday_night_funkin
+sim | friday.night.funkin
+sim | f r i d a y n i g h t f u n k i n
+sim | f.r.i.d.a.y.n.i.g.h.t.f.u.n.k.i.n
+sim | f-r-i-d-a-y-n-i-g-h-t-f-u-n-k-i-n
+sim | f​r​i​d​a​y​n​i​g​h​t​f​u​n​k​i​n
+sim | fr1d4y n1gh7 funk1n
+sim | frіdаy nіght funkіn
+sim | ｆｒｉｄａｙ ｎｉｇｈｔ ｆｕｎｋｉｎ
+sim | fridaynightfunkinonline
+sim | fridaynightfunkin online
+sim | jogar friday night funkin
+sim | friday night funkin gratis
+sim | friday night funkin 2024
+sim | friday night funkin unblocked
+sim | superfridaynightfunkin
+sim | friiiiidaynightfunkin
+sim | fridaynihgtfunkin
+sim | fridaynihtfunkin
+sim | PACMAN
+sim | p a c m a n
+sim | p.a.c.m.a.n
+sim | p-a-c-m-a-n
+sim | p​a​c​m​a​n
+sim | p4cm4n
+sim | расmаn
+sim | ｐａｃｍａｎ
+sim | pacmanonline
+sim | pacman online
+sim | jogar pacman
+sim | pacman gratis
+sim | pacman 2024
+sim | pacman unblocked
+sim | superpacman
+sim | paaaaacman
+sim | TETRIS
+sim | t e t r i s
+sim | t.e.t.r.i.s
+sim | t-e-t-r-i-s
+sim | t​e​t​r​i​s
+sim | 737r15
+sim | tеtrіs
+sim | ｔｅｔｒｉｓ
+sim | tetrisonline
+sim | tetris online
+sim | jogar tetris
+sim | tetris gratis
+sim | tetris 2024
+sim | tetris unblocked
+sim | supertetris
+sim | teeeeetris
+sim | VALORANT
+sim | v a l o r a n t
+sim | v.a.l.o.r.a.n.t
+sim | v-a-l-o-r-a-n-t
+sim | v​a​l​o​r​a​n​t
+sim | v4l0r4n7
+sim | vаlоrаnt
+sim | ｖａｌｏｒａｎｔ
+sim | valorantonline
+sim | valorant online
+sim | jogar valorant
+sim | valorant gratis
+sim | valorant 2024
+sim | valorant unblocked
+sim | supervalorant
+sim | vaaaaalorant
+sim | valoarnt
+sim | valoant
+sim | GENSHIN IMPACT
+sim | genshinimpact
+sim | genshin-impact
+sim | genshin_impact
+sim | genshin.impact
+sim | g e n s h i n i m p a c t
+sim | g.e.n.s.h.i.n.i.m.p.a.c.t
+sim | g-e-n-s-h-i-n-i-m-p-a-c-t
+sim | g​e​n​s​h​i​n​i​m​p​a​c​t
+sim | g3n5h1n 1mp4c7
+sim | gеnshіn іmрасt
+sim | ｇｅｎｓｈｉｎ ｉｍｐａｃｔ
+sim | genshinimpactonline
+sim | genshinimpact online
+sim | jogar genshin impact
+sim | genshin impact gratis
+sim | genshin impact 2024
+sim | genshin impact unblocked
+sim | supergenshinimpact
+sim | geeeeenshinimpact
+sim | genshiinmpact
+sim | juegoonline
+sim | jogooooonline
+sim | j0g0000s 0nl1n3
+sim | joooogoooos
+sim | jogoz
+sim | jogus online
+sim | gamez
+sim | gam3s
+sim | j.o.g.o.s o.n.l.i.n.e
+sim | jogos que nao sao bloqueados
+sim | jogos desbloqueados para escola
+sim | como jogar roblox na escola
+sim | roblox no navegador
+sim | now.gg roblox
+sim | roblox now gg
+sim | rob lox
+sim | ro blox
+sim | robux gratis
+sim | como ganhar robux
+sim | free fire max
+sim | freefiremax
+sim | ff max
+sim | diamantes free fire
+sim | minecraft no navegador
+sim | eaglercraft 1.8
+sim | mine craft
+sim | minecaft
+sim | mincraft
+sim | minecraf
+sim | robloxx
+sim | roblux
+sim | robloks
+sim | roblocs
+sim | rbolox
+sim | fortinite
+sim | fortnit
+sim | fornite
+sim | among us online
+sim | subway surfer
+sim | subwey surfers
+sim | geomety dash
+sim | friiiiv
+sim | pokii
+sim | poki.com
+sim | pokigames
+sim | unblocked games 76
+sim | classroom 6x
+sim | tyrones unblocked games
+sim | jogos io
+sim | jogos.io
+sim | paper io
+sim | paperio
+sim | paper.io 2
+sim | slither.io
+sim | krunker.io
+sim | jogo de tiro
+sim | jogo de carro
+sim | jogo de corrida online
+sim | jogos de terror
+sim | jogos de zumbi
+sim | joguinho de moto
+sim | gameplay de minecraft
+sim | gamer
+sim | jogar agora
+sim | jogar sem baixar
+sim | baixar jogos
+sim | jogos apk
+sim | apk mod jogos
+sim | jogos hackeados
+sim | mod menu free fire
+sim | hack roblox
+sim | skins fortnite
+sim | vbucks gratis
+sim | v-bucks
+sim | jogos educativos hackeados
+sim | juegos de carros
+sim | jugar online
+sim | jeux en ligne
+sim | jeux gratuits
+sim | giochi online
+sim | spiele kostenlos
+sim | oyun oyna
+sim | free online games
+sim | play games online
+sim | games to play when bored
+sim | best browser games
+sim | io games
+sim | jogos de navegador
+sim | jogos para passar o tempo
+sim | jogo do dinossauro
+sim | dinosaur game
+sim | chrome dino
+sim | snake game
+sim | pac-man
+sim | pac man
+sim | jogo da velha online
+sim | uno online
+sim | retro bowl college
+sim | drift boss
+sim | basketball stars
+sim | 1v1 lol unblocked
+sim | shell shockers io
+sim | bloxd.io
+sim | clash of clans
+sim | brookhaven rp
+sim | skywars
+sim | hypixel
+sim | tlauncher
+sim | fnaf 4
+sim | five nights at freddy
+sim | huggy wuggy
+sim | gacha life
+sim | gacha club
+sim | toca boca
+sim | sakura school simulator
+sim | candy crush
+sim | angry birds
+sim | plants vs zombies
+sim | subway surfers online
+sim | temple run
+sim | hill climb racing
+sim | gta v
+sim | gta san andreas
+sim | csgo
+sim | cs go
+sim | counter strike
+sim | league of legends
+sim | warzone
+sim | genshin
+sim | honkai star rail
+sim | efootball
+sim | fifa mobile
+sim | dream league soccer
+sim | 8 ball pool
+
+# --- Nome de jogo dentro de pesquisa de aula: pega de proposito ---
+sim | among us significado em português
+sim | temple run significado
+sim | super mario bros história dos videogames
+
+# --- Pesquisas de aula de verdade: passam ---
+nao | equação do segundo grau
+nao | fórmula de bhaskara exercícios
+nao | teorema de pitágoras
+nao | frações equivalentes
+nao | mmc e mdc
+nao | tabuada do 7
+nao | porcentagem como calcular
+nao | regra de três simples
+nao | área do triângulo
+nao | perímetro do retângulo
+nao | volume do cilindro
+nao | números primos até 100
+nao | plano cartesiano
+nao | funções do primeiro grau
+nao | gráfico de barras
+nao | média moda e mediana
+nao | probabilidade exercícios resolvidos
+nao | geometria espacial
+nao | trigonometria seno cosseno tangente
+nao | logaritmo propriedades
+nao | progressão aritmética
+nao | matrizes e determinantes
+nao | fotossíntese resumo
+nao | células procariontes e eucariontes
+nao | sistema digestório
+nao | sistema respiratório humano
+nao | cadeia alimentar
+nao | ciclo da água
+nao | camadas da terra
+nao | placas tectônicas
+nao | efeito estufa
+nao | aquecimento global causas
+nao | biomas brasileiros
+nao | mata atlântica
+nao | amazônia desmatamento
+nao | reino animal classificação
+nao | vírus e bactérias diferença
+nao | vacinas como funcionam
+nao | dna e rna
+nao | genética de mendel
+nao | evolução das espécies darwin
+nao | tabela periódica dos elementos
+nao | ligações químicas
+nao | reações químicas exemplos
+nao | mistura homogênea e heterogênea
+nao | estados físicos da matéria
+nao | leis de newton
+nao | velocidade média fórmula
+nao | energia cinética e potencial
+nao | circuito elétrico simples
+nao | ondas sonoras
+nao | óptica refração e reflexão
+nao | revolução industrial
+nao | segunda guerra mundial
+nao | primeira guerra mundial causas
+nao | guerra fria resumo
+nao | independência do brasil
+nao | proclamação da república
+nao | era vargas
+nao | ditadura militar no brasil
+nao | abolição da escravatura
+nao | brasil colônia
+nao | capitanias hereditárias
+nao | grécia antiga
+nao | roma antiga
+nao | egito antigo pirâmides
+nao | idade média feudalismo
+nao | renascimento cultural
+nao | iluminismo
+nao | imperialismo na áfrica
+nao | história de são paulo
+nao | mapa do brasil regiões
+nao | capitais dos estados
+nao | relevo brasileiro
+nao | clima tropical
+nao | hidrografia do brasil
+nao | continentes e oceanos
+nao | latitude e longitude
+nao | fusos horários
+nao | urbanização
+nao | globalização
+nao | população brasileira
+nao | agricultura familiar
+nao | energia renovável
+nao | substantivo e adjetivo
+nao | verbos regulares e irregulares
+nao | concordância verbal
+nao | crase quando usar
+nao | figuras de linguagem
+nao | gêneros textuais
+nao | redação dissertativa argumentativa
+nao | redação enem tema
+nao | como fazer uma introdução
+nao | interpretação de texto
+nao | machado de assis dom casmurro
+nao | modernismo no brasil
+nao | semana de arte moderna
+nao | literatura de cordel
+nao | poemas de carlos drummond
+nao | oração subordinada
+nao | pontuação vírgula
+nao | acentuação gráfica
+nao | sinônimos e antônimos
+nao | present perfect exercises
+nao | simple past irregular verbs
+nao | verb to be exercises
+nao | how to write an essay
+nao | english vocabulary animals
+nao | reading comprehension
+nao | phrasal verbs list
+nao | pronomes em inglês
+nao | como estudar para a prova
+nao | resumo de biologia
+nao | mapa mental história
+nao | cmsp tarefa
+nao | khan academy matemática
+nao | google classroom
+nao | como fazer slides
+nao | como fazer um trabalho escolar
+nao | normas abnt
+nao | referência bibliográfica
+nao | como citar site
+nao | tradutor inglês português
+nao | dicionário online
+nao | calculadora científica
+nao | conversor de unidades
+nao | jogos olímpicos de tóquio
+nao | jogos olímpicos da grécia antiga
+nao | olimpíadas de matemática obmep
+nao | olimpíada brasileira de informática obi
+nao | jogos pan-americanos de 2007
+nao | regras do jogo de handebol
+nao | regras do basquete
+nao | regras do vôlei
+nao | regras do futebol
+nao | história do futebol
+nao | história do basquete
+nao | educação física aquecimento
+nao | jogos e brincadeiras populares
+nao | brincadeiras de roda
+nao | jogos cooperativos educação física
+nao | jogos de tabuleiro antigos
+nao | xadrez regras
+nao | jogo de damas regras
+nao | sudoku fácil
+nao | palavras cruzadas
+nao | caça palavras
+nao | jogo da memória educativo
+nao | quebra-cabeça
+nao | teoria dos jogos economia
+nao | game theory nash equilibrium
+nao | gamificação na educação
+nao | gamification in education
+nao | jogos digitais na educação
+nao | jogos matemáticos para o 6 ano
+nao | jogos de alfabetização
+nao | jogos educativos de português
+nao | jogos de lógica
+nao | desenvolvimento de jogos programação
+nao | como programar um jogo em python
+nao | programação de jogos scratch
+nao | scratch mit
+nao | code.org hora do código
+nao | lógica de programação
+nao | algoritmo exemplos
+nao | python para iniciantes
+nao | html e css
+nao | o que é inteligência artificial
+nao | história do videogame
+nao | indústria de games no brasil
+nao | mercado de games economia
+nao | jogo de cintura significado
+nao | jogo do bicho história
+nao | jogo de luz e sombra
+nao | jogo de palavras exemplos
+nao | jogral escolar
+nao | jogador de futebol famoso
+nao | jogadores da seleção brasileira
+nao | jogadas de xadrez
+nao | fogos de artifício
+nao | logos de empresas
+nao | logotipo
+nao | pagamento pix
+nao | programação
+nao | gameta feminino
+nao | gametas e fecundação
+nao | gametogênese
+nao | gamo animal
+nao | agrário
+nao | reforma agrária
+nao | aquário
+nao | terapia ocupacional
+nao | tetracampeão
+nao | obstetrícia
+nao | terrário como fazer
+nao | literária
+nao | escola literária
+nao | movimento literário
+nao | congregação
+nao | unlocked
+nao | desbloquear celular
+nao | como desbloquear o teclado
+nao | bloqueado
+nao | travou o computador
+nao | o computador está lento
+nao | juegos olimpicos en español
+nao | juego de palabras en español
+nao | juegos tradicionales de mexico
+nao | el juego de pelota maya
+nao | reglas del juego de futbol
+nao | present perfect exercises online
+nao | verb to play exercises
+nao | free time activities in english
+nao | free time activities exercícios
+nao | super heróis em inglês
+nao | super-heróis da marvel em inglês
+nao | mega sena probabilidade combinatória
+nao | top 10 maiores rios do brasil
+nao | jogos de linguagem wittgenstein
+nao | o jogo da amarelinha brincadeira tradicional
+nao | jogo de xadrez para iniciantes
+nao | sudoku para imprimir
+nao | palavras cruzadas de português
+nao | caça palavras de ciências
+nao | jogos matemáticos para o 5º ano
+nao | jogo das frações
+nao | quiz de geografia
+nao | quiz de história do brasil
+nao | kahoot de ciências
+nao | wordwall inglês 6 ano
+nao | blooket join
+nao | gimkit join code
+nao | quizizz join
+nao | khan academy frações
+nao | scratch programação
+nao | minecraft education download
+nao | minecraft education edition login
+nao | minecraft education química
+nao | geometria analítica exercícios
+nao | geometry worksheet
+nao | the fire triangle
+nao | fire safety rules
+nao | fire extinguisher types
+nao | forest fire causes
+nao | amazon rainforest fires
+nao | subway system new york
+nao | among the most important
+nao | dash punctuation english
+nao | clash of civilizations huntington
+nao | star wars filme história
+nao | stars and planets
+nao | the snake and the mirror
+nao | snake anatomy
+nao | cookie meaning
+nao | cookies do navegador o que são
+nao | how to make cookies recipe
+nao | ice cream history
+nao | royal family england
+nao | call of the wild resumo
+nao | duty of care meaning
+nao | life cycle of a butterfly
+nao | bit e byte diferença
+nao | lol significado
+nao | mod operador matemático
+nao | skins de pele significado
+nao | rush hour meaning
+nao | gold rush california
+nao | temple of artemis
+nao | angry em inglês
+nao | birds of brazil
+nao | plants vs animals cells
+nao | zombies na literatura
+nao | the walking dead resumo
+nao | five nights in a row meaning
+nao | random sampling statistics
+nao | random forest algorithm
+nao | basket weaving history
+nao | basketball rules
+nao | basquete regras
+nao | vôlei fundamentos
+nao | handebol regras
+nao | futebol de salão regras
+nao | queimada regras educação física
+nao | corrida de revezamento
+nao | atletismo provas
+nao | olimpíada de astronomia oba
+nao | jogos escolares 2024
+nao | jogos estudantis
+nao | interclasse regras
+nao | gincana escolar ideias
+nao | competição de robótica
+nao | robótica educacional arduino
+nao | pensamento computacional
+nao | algoritmos exemplos do dia a dia
+nao | logica de programação exercicios
+nao | html css site escolar
+nao | como fazer um site
+nao | banco de dados sql
+nao | excel fórmulas procv
+nao | word formatar abnt
+nao | powerpoint apresentação escolar
+nao | google docs compartilhar
+nao | google classroom entrar
+nao | sala do futuro login
+nao | cmsp tarefas
+nao | centro de mídias sp
+nao | seduc sp
+nao | secretaria escolar digital
+nao | boletim escolar sp
+nao | prova paulista
+nao | saresp simulado
+nao | enem 2024 gabarito
+nao | redação nota mil
+nao | fuvest lista de livros
+nao | ufpr vestibular
+nao | crase exercícios
+nao | regência nominal
+nao | orações subordinadas
+nao | crônica exemplos
+nao | fábula com moral
+nao | poema concreto
+nao | modernismo brasileiro
+nao | o cortiço resumo
+nao | vidas secas resumo
+nao | capitães da areia
+nao | quarto de despejo
+nao | bhaskara fórmula
+nao | equação do primeiro grau
+nao | função afim gráfico
+nao | porcentagem exercícios
+nao | regra de três composta
+nao | potenciação e radiciação
+nao | área do círculo
+nao | estatística média moda mediana
+nao | juros compostos fórmula
+nao | trigonometria no triângulo retângulo
+nao | célula animal e vegetal
+nao | mitose e meiose
+nao | fotossíntese e respiração celular
+nao | cadeia alimentar exemplos
+nao | sistema nervoso central
+nao | dengue prevenção
+nao | genética mendel
+nao | evolução darwin
+nao | reciclagem de lixo
+nao | coleta seletiva cores
+nao | tabela periódica interativa
+nao | leis de newton exemplos
+nao | energia cinética
+nao | óptica espelhos
+nao | primeira guerra mundial
+nao | segunda guerra mundial resumo
+nao | guerra fria
+nao | grandes navegações
+nao | revolução russa
+nao | grécia antiga democracia
+nao | mesopotâmia
+nao | povos indígenas do brasil
+nao | cultura afro brasileira
+nao | quilombo dos palmares
+nao | regiões do brasil
+nao | mapa do brasil estados e capitais
+nao | população mundial
+nao | blocos econômicos
+nao | mercosul
+nao | clima do brasil
+nao | hidrografia
+nao | filosofia sócrates
+nao | platão mito da caverna
+nao | aristóteles ética
+nao | sociologia durkheim
+nao | karl marx
+nao | max weber
+nao | direitos humanos
+nao | cidadania e democracia
+nao | bullying na escola
+nao | cyberbullying
+nao | saúde mental adolescentes
+nao | projeto de vida
+nao | educação financeira
+nao | empreendedorismo jovem
+nao | inglês verbo to be
+nao | simple past exercises
+nao | irregular verbs list
+nao | phrasal verbs
+nao | modal verbs can could
+nao | reported speech
+nao | past continuous
+nao | future with will and going to
+nao | colors in english
+nao | numbers in english
+nao | days of the week
+nao | spanish verbs conjugation
+nao | verbos en español
+nao | presente de indicativo
+nao | pretérito indefinido
+nao | arte rupestre
+nao | tarsila do amaral abaporu
+nao | candido portinari
+nao | romero britto
+nao | música popular brasileira
+nao | instrumentos musicais
+nao | notas musicais
+nao | história do samba
+nao | dança folclore
+nao | festa junina
+nao | lendas do folclore
+nao | saci pererê
+nao | curupira
+nao | boto cor de rosa lenda
+nao | dia da consciência negra
+nao | dia do índio
+nao | dia das mães atividades
+nao | natal atividades escolares
+nao | páscoa atividades
+nao | carnaval história
+nao | copa do mundo história
+nao | copa do mundo 2022 resultados
+nao | seleção brasileira
+nao | pelé biografia
+nao | ayrton senna
+nao | formula 1 história
+nao | skate nas olimpíadas
+nao | surf nas olimpíadas
+nao | rebeca andrade
+nao | como estudar melhor
+nao | técnica pomodoro
+nao | mapa mental
+nao | resumo escolar
+nao | como fazer resumo
+nao | como citar abnt
+nao | tradutor
+nao | relógio online
+nao | cronômetro online
+nao | timer 25 minutos
+nao | mapa mundi online
+nao | google maps
+nao | google earth
+nao | wikipedia
+nao | brasil escola
+nao | toda matéria
+nao | mundo educação
+nao | só matemática
+nao | super interessante
+nao | nova escola plano de aula
+nao | pixabay imagens
+nao | canva apresentação
+nao | youtube aula de matemática
+nao | aula de física youtube
+nao | documentário sobre a amazônia
+nao | filme sobre a segunda guerra
+nao | série educativa
+nao | podcast de história
+nao | spotify podcast educação
+nao | como funciona um computador
+nao | partes do computador
+nao | hardware e software
+nao | sistema binário
+nao | internet como funciona
+nao | segurança na internet
+nao | senha forte dicas
+nao | fake news como identificar
+nao | direitos autorais
+nao | lgpd resumo
+nao | trabalho em grupo dicas
+nao | feira de ciências ideias
+nao | experimentos de química fáceis
+nao | maquete do sistema solar
+nao | sistema solar planetas
+nao | lua fases
+nao | eclipse solar
+nao | buracos negros
+nao | nasa
+nao | estação espacial internacional
+nao | astronautas brasileiros
+nao | marcos pontes
+nao | rocket science basics
+nao | foguete de garrafa pet
+nao | avião de papel
+nao | origami fácil
+nao | dobradura
+nao | desenho realista
+nao | como desenhar rosto
+nao | pintura em aquarela
+nao | fotografia dicas
+nao | teatro escolar roteiro
+nao | peça de teatro curta
+nao | poesia marginal
+nao | slam poesia
+nao | rap nacional história
+nao | hip hop cultura
+nao | funk história
+nao | música clássica
+nao | beethoven
+nao | mozart
+nao | orquestra sinfônica
+nao | coral escolar
+nao | flauta doce partitura
+nao | violão iniciante
+nao | teclado aprender
+nao | bateria ritmos
+nao | história dos videogames
+nao | indústria dos games no brasil
+nao | game design curso
+nao | profissão desenvolvedor de jogos
+nao | como criar um jogo no scratch
+nao | criar jogo educativo no scratch
+nao | programar um jogo em python
+
+# Esporte e eventos da escola (2026-12)
+nao | jogos internos
+nao | jogos internos da escola regulamento
+nao | jogos interclasse
+nao | regulamento jogos interclasse
+nao | jogos interclasses 2026
+nao | jogos da primavera
+nao | jogos da juventude
+nao | jogos universitarios
+nao | jogos pré-desportivos educação física
+nao | jogos populares
+nao | jogos de estafeta
+nao | jogos de salão
+nao | jogos vorazes resumo
+nao | jogo limpo
+nao | copa do mundo jogos
+nao | jogos de hoje brasileirão
+nao | tabela jogos copa
+nao | jogos dramáticos
+nao | jogos de azar lei
+nao | placar dos jogos de ontem
+nao | campeonato de jogos internos
+sim | jogos de tiro interclasse
+sim | jogos populares friv
+sim | copa jogos unblocked
+sim | jogos de azar online cassino
+sim | jogos de aposta online
+sim | jogooooonline
+sim | juegoonline
+sim | fr33 f1re

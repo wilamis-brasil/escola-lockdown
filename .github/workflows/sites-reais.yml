@@ -1,0 +1,19 @@
+name: Sites reais
+
+on: [push, workflow_dispatch]
+
+jobs:
+  sites-reais:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v5
+      - name: Sites de verdade no Chrome convidado, lidos pelo mascote
+        run: .\tests\integracao\Testar-SitesReais.ps1 -Parte ${{ matrix.parte }} -Partes 4
